@@ -1,0 +1,1049 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="sig_map_exploitations">
+            Carte SIG — Exploitations
+        </h2>
+        <div class="badge-container">
+            <div class="info-badge">
+                <i class="fas fa-database"></i>
+                <span id="ref-total-label" data-i18n="reference_tables">Tables de Reference</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="sig-toolbar">
+        <select id="sig-wilaya" onchange="filterSIGMap()" class="app-input app-select sig-select">
+            <option value="" data-i18n="all_wilayas">Toutes les wilayas</option>
+        </select>
+        <select id="sig-commune" onchange="filterSIGMapByCommune()" class="app-input app-select sig-select" disabled>
+            <option value="" data-i18n="all_communes">Toutes les communes</option>
+        </select>
+        <button type="button" class="app-btn app-btn-muted" onclick="resetSIGFilters()" data-i18n="reset">Réinitialiser</button>
+        <div id="sig-count" class="sig-count"></div>
+        <div id="sig-role-badge" class="sig-role-badge sig-hidden"></div>
+    </div>
+
+    <div class="sig-panel">
+        <h4 data-i18n="exploitations">Exploitations</h4>
+        <div id="sig-exploitation-list" class="sig-exploitation-list"></div>
+    </div>
+
+    <div id="sig-map-container" class="sig-map-container"></div>
+    <div id="sig-offline-banner" class="sig-offline-banner sig-hidden" role="alert" aria-live="polite">
+        <i class="fas fa-wifi"></i>
+        <span data-i18n="sig_offline_warning">Connexion limitée — les tuiles cartographiques ne sont pas disponibles. Vérifiez votre connexion internet.</span>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<style>
+.sig-panel {
+    border: 1px solid #eaecf0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: #fff;
+}
+
+.sig-panel h4 {
+    margin: 0 0 8px;
+    color: #1d2939;
+}
+
+.sig-exploitation-list {
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sig-exploitation-item {
+    border: 1px solid #d0d5dd;
+    border-radius: 8px;
+    background: #fff;
+    padding: 6px 10px;
+    text-align: start;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.sig-exploitation-item.active {
+    border-color: #1570ef;
+    background: #eff8ff;
+}
+
+.leaflet-popup-title {
+    font-weight: 700;
+    color: #1d2939;
+}
+
+.sig-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #eff8ff;
+    color: #1570ef;
+    border: 1px solid #b2d5f8;
+    white-space: nowrap;
+}
+.sig-role-badge.sig-hidden { display: none !important; }
+
+.sig-role-badge.role-agent { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+.sig-role-badge.role-controleur { background: #ede9fe; color: #7c3aed; border-color: #c4b5fd; }
+.sig-role-badge.role-restricted { background: #fff3cd; color: #856404; border-color: #ffc107; }
+
+.sig-popup-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.sig-popup-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border: 1px solid #d0d5dd;
+    border-radius: 5px;
+    background: #fff;
+    color: #344054;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.sig-popup-btn:hover { background: #f9fafb; border-color: #1570ef; color: #1570ef; }
+.sig-popup-btn.primary { background: #1570ef; color: #fff; border-color: #1570ef; }
+.sig-popup-btn.primary:hover { background: #175cd3; }
+
+/* Offline / degraded tile banner */
+.sig-offline-banner {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffc107;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    max-width: 90%;
+    text-align: center;
+    pointer-events: none;
+}
+.sig-offline-banner.sig-hidden { display: none !important; }
+.sig-offline-banner i { flex-shrink: 0; }
+</style>
+
+<script>
+(function(){
+    var escapeHtml = (window.CrudTable && typeof window.CrudTable.escapeHtml === 'function')
+        ? window.CrudTable.escapeHtml
+        : function (value) { return String(value == null ? '' : value); };
+
+    var map = null;
+    var exploitationsLayer = null;
+    var exploitationMarkersById = {};
+    var wilayasLayer = null;
+    var communesLayer = null;
+    var allFeatures = [];
+    var filteredFeatures = [];
+    var selectedWilayaId = null;
+    var selectedCommuneId = null;
+    var selectedExploitationId = null;
+    var wilayaCodeById = {};
+    var communeById = {};
+    var exploitantNameById = {};
+    var activiteNameById = {};
+    var exploitationById = {};
+    var invalidateTimer = null;
+    var viewportLoadTimer = null;
+    var lastViewportBbox = null;
+    var viewportRequestSeq = 0;
+    var wilayaLoadRetryDone = false;
+    var alive = false;
+
+    function disposeMap(){
+        if (invalidateTimer) {
+            clearTimeout(invalidateTimer);
+            invalidateTimer = null;
+        }
+        if (viewportLoadTimer) {
+            clearTimeout(viewportLoadTimer);
+            viewportLoadTimer = null;
+        }
+        if (map) {
+            map.remove();
+            map = null;
+        }
+        exploitationsLayer = null;
+        exploitationMarkersById = {};
+        wilayasLayer = null;
+        communesLayer = null;
+        allFeatures = [];
+        filteredFeatures = [];
+        var offlineBanner = document.getElementById('sig-offline-banner');
+        if (offlineBanner) { offlineBanner.classList.add('sig-hidden'); }
+    }
+
+    function updateCount(count) {
+        var cnt = document.getElementById('sig-count');
+        if (!cnt) return;
+        var lang = (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+            var countText = count + ' ' + (lang === 'ar' ? 'مستغلة' : 'exploitation(s)');
+            cnt.setAttribute('data-i18n', 'exploitations_count_label');
+            cnt.setAttribute('data-ar', count + ' مستغلة');
+            cnt.setAttribute('data-fr', count + ' exploitation(s)');
+            cnt.textContent = countText;
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(cnt);
+        }
+    }
+
+    function normalizeId(value) {
+        if (value === null || value === undefined || value === '') return null;
+        var n = Number(value);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    function getLang() {
+        return (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+    }
+
+    function cleanLabel(value) {
+        if (value === null || value === undefined) return '';
+        var text = String(value).trim();
+        if (!text) return '';
+        var lowered = text.toLowerCase();
+        if (lowered === 'na' || lowered === 'n/a' || lowered === 'null' || lowered === 'none' || lowered === '-') {
+            return '';
+        }
+        return text;
+    }
+
+    function pickLocalizedLabel(frValue, arValue, fallbackValue) {
+        var fr = cleanLabel(frValue);
+        var ar = cleanLabel(arValue);
+        var fallback = cleanLabel(fallbackValue);
+        if (getLang() === 'ar') {
+            return ar || fr || fallback;
+        }
+        return fr || ar || fallback;
+    }
+
+    function getExploitationDisplayName(props) {
+        if (!props) return '-';
+        return getLang() === 'ar'
+            ? (props.nom_exploitation_ar || props.nom_exploitation_fr || ('#' + (props.id || '')))
+            : (props.nom_exploitation_fr || props.nom_exploitation_ar || ('#' + (props.id || '')));
+    }
+
+    function getMarkerLayer() {
+        if (typeof L !== 'undefined' && typeof L.markerClusterGroup === 'function') {
+            return L.markerClusterGroup({
+                showCoverageOnHover: false,
+                spiderfyOnMaxZoom: true,
+                disableClusteringAtZoom: 14,
+                maxClusterRadius: 55
+            });
+        }
+        return L.layerGroup();
+    }
+
+    function resetWilayaStyle() {
+        if (!wilayasLayer) return;
+        wilayasLayer.eachLayer(function (layer) {
+            var feat = layer.feature || {};
+            var wid = normalizeId(feat.id || (feat.properties && feat.properties.id));
+            var active = selectedWilayaId && wid === selectedWilayaId;
+            layer.setStyle({
+                color: active ? '#175cd3' : '#1C4B2D',
+                weight: active ? 3 : 1.5,
+                fillOpacity: active ? 0.2 : 0.05,
+                fillColor: active ? '#1570ef' : '#1C4B2D'
+            });
+        });
+    }
+
+    function resetCommuneStyle() {
+        if (!communesLayer) return;
+        communesLayer.eachLayer(function (layer) {
+            var feat = layer.feature || {};
+            var cid = normalizeId(feat.id || (feat.properties && feat.properties.id));
+            var active = selectedCommuneId && cid === selectedCommuneId;
+            layer.setStyle({
+                color: active ? '#b54708' : '#98a2b3',
+                weight: active ? 2.5 : 1.2,
+                fillOpacity: active ? 0.15 : 0.04,
+                fillColor: active ? '#f79009' : '#98a2b3'
+            });
+        });
+    }
+
+    function applyMarkerHighlight() {
+        Object.keys(exploitationMarkersById).forEach(function (idKey) {
+            var marker = exploitationMarkersById[idKey];
+            var active = Number(idKey) === selectedExploitationId;
+            if (marker && typeof marker.setStyle === 'function') {
+                marker.setStyle({
+                    radius: active ? 10 : 7,
+                    fillColor: active ? '#1570ef' : '#D4AF37',
+                    color: active ? '#1d2939' : '#1C4B2D',
+                    weight: active ? 2.2 : 1.5,
+                    fillOpacity: active ? 0.95 : 0.85
+                });
+            }
+        });
+    }
+
+    function buildActionButtons(props) {
+        var id = normalizeId(props.id);
+        if (!id) return '';
+        var expId = normalizeId(props.exploitant_id);
+
+        // Determine current user role for conditional buttons
+        var role = '';
+        try {
+            var user = window.currentUser || (window.App && window.App.user) || null;
+            if (user && user.role) role = String(user.role).toLowerCase();
+        } catch (_) {}
+
+        var t = window.t || function (k, fb) { return fb || k; };
+        var btns = '<div class="sig-popup-actions">';
+
+        btns += '<button class="sig-popup-btn primary" onclick="window.SIGNav.goExploitation(' + id + ')">'
+            + '<i class="fas fa-tractor"></i> ' + t('sig_view_exploitation', 'Exploitation') + '</button>';
+
+        if (expId) {
+            btns += '<button class="sig-popup-btn" onclick="window.SIGNav.goExploitant(' + expId + ')">'
+                + '<i class="fas fa-user"></i> ' + t('sig_view_exploitant', 'Exploitant') + '</button>';
+        }
+
+        btns += '<button class="sig-popup-btn" onclick="window.SIGNav.goDossiers(' + id + ')">'
+            + '<i class="fas fa-folder-open"></i> ' + t('sig_view_dossiers', 'Dossiers') + '</button>';
+
+        // Agents can initiate new dossier directly
+        if (role === 'agent') {
+            btns += '<button class="sig-popup-btn" onclick="window.SIGNav.createDossier(' + id + ')">'
+                + '<i class="fas fa-plus"></i> ' + t('sig_create_dossier', 'Nouveau dossier') + '</button>';
+        }
+
+        btns += '</div>';
+        return btns;
+    }
+
+    function buildPopupHtml(props, exploitantName) {
+        var exploitationName = getExploitationDisplayName(props);
+        var displayExploitant = exploitantName !== undefined && exploitantName !== null ? exploitantName : '…';
+        var activite = activiteNameById[normalizeId(props.activite_exploitation_id)] || '-';
+        var batie = Number(props.superficie_batie || 0);
+        var nonBatie = Number(props.superficie_non_batie || 0);
+        var totale = (Number.isFinite(batie) ? batie : 0) + (Number.isFinite(nonBatie) ? nonBatie : 0);
+        var t = window.t || function (k, fb) { return fb || k; };
+        var areaLabel = t('area_ha', 'Superficie') + ': ' + (totale > 0 ? totale.toFixed(2) : '-') + ' ha';
+        var exploitantLabel = t('exploitant', 'Exploitant') + ': ' + escapeHtml(displayExploitant);
+        var activiteLabel = t('activity', 'Activite') + ': ' + escapeHtml(activite);
+
+        return '<b class="leaflet-popup-title">' + escapeHtml(exploitationName) + '</b><br>'
+            + '<small>' + exploitantLabel + '</small><br>'
+            + '<small>' + activiteLabel + '</small><br>'
+            + '<small>' + escapeHtml(areaLabel) + '</small>'
+            + buildActionButtons(props);
+    }
+
+    function buildPopup(props) {
+        var expId = normalizeId(props.exploitant_id);
+        // Use cached name if available; otherwise placeholder (will be updated on click)
+        var cached = (expId !== null && exploitantNameById[expId] !== undefined)
+            ? exploitantNameById[expId]
+            : undefined;
+        return buildPopupHtml(props, cached);
+    }
+
+    // A-13: Fetch exploitant name on demand (replaces bulk load)
+    async function fetchExploitantName(exploitantId) {
+        var id = normalizeId(exploitantId);
+        if (!id) return null;
+        if (exploitantNameById[id] !== undefined) return exploitantNameById[id]; // cache hit
+        exploitantNameById[id] = null; // mark as in-flight to prevent duplicate requests
+        try {
+            var e = await Api.request('/exploitants/' + id, { method: 'GET', silent: true });
+            if (e) {
+                var full = getLang() === 'ar'
+                    ? ((e.nom_ar || e.nom_fr || '') + ' ' + (e.prenom_ar || e.prenom_fr || '')).trim()
+                    : ((e.nom_fr || e.nom_ar || '') + ' ' + (e.prenom_fr || e.prenom_ar || '')).trim();
+                exploitantNameById[id] = full || ('#' + id);
+            }
+        } catch (_) {}
+        return exploitantNameById[id];
+    }
+
+    function populateExploitationList(features) {
+        var container = document.getElementById('sig-exploitation-list');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (!features || !features.length) {
+            container.innerHTML = '<div class="table-state-cell">' + (window.t ? window.t('no_data') : 'Aucune donnée') + '</div>';
+            return;
+        }
+
+        var sorted = features.slice().sort(function (a, b) {
+            var an = getExploitationDisplayName(a.properties || {});
+            var bn = getExploitationDisplayName(b.properties || {});
+            return an.localeCompare(bn);
+        });
+
+        sorted.forEach(function (feature) {
+            var props = feature.properties || {};
+            var id = normalizeId(props.id || feature.id);
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sig-exploitation-item' + (id === selectedExploitationId ? ' active' : '');
+            btn.textContent = getExploitationDisplayName(props);
+            btn.onclick = function () {
+                window.selectSIGExploitation(id);
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function ensureVisibleSelectedExploitation(baseFeatures) {
+        if (!selectedExploitationId) return baseFeatures;
+        var hasSelected = baseFeatures.some(function (f) {
+            var props = f.properties || {};
+            return normalizeId(props.id || f.id) === selectedExploitationId;
+        });
+        if (hasSelected) return baseFeatures;
+
+        var selected = allFeatures.find(function (f) {
+            var props = f.properties || {};
+            return normalizeId(props.id || f.id) === selectedExploitationId;
+        });
+        if (!selected) return baseFeatures;
+        return baseFeatures.concat([selected]);
+    }
+
+    function renderPoints(features){
+        if(exploitationsLayer){ map.removeLayer(exploitationsLayer); }
+        exploitationMarkersById = {};
+        exploitationsLayer = getMarkerLayer();
+
+        if(!features || features.length === 0) {
+            exploitationsLayer.addTo(map);
+            return;
+        }
+
+        features.forEach(function (feat) {
+            if (!feat || !feat.geometry || feat.geometry.type !== 'Point') return;
+            var coords = feat.geometry.coordinates || [];
+            if (coords.length < 2) return;
+            var latlng = L.latLng(coords[1], coords[0]);
+            var props = feat.properties || {};
+            var id = normalizeId(props.id || feat.id);
+
+            var marker = L.circleMarker(latlng, {
+                radius: 7,
+                fillColor: '#D4AF37',
+                color: '#1C4B2D',
+                weight: 1.5,
+                opacity: 1,
+                fillOpacity: 0.85
+            });
+            marker.bindPopup(buildPopup(props));
+            marker.on('click', function () {
+                selectedExploitationId = id;
+                applyMarkerHighlight();
+                populateExploitationList(filteredFeatures);
+                // A-13: fetch exploitant name on demand and refresh popup content
+                var expId = normalizeId(props.exploitant_id);
+                if (expId !== null && exploitantNameById[expId] === undefined) {
+                    fetchExploitantName(expId).then(function (name) {
+                        if (marker.isPopupOpen && marker.isPopupOpen()) {
+                            marker.setPopupContent(buildPopupHtml(props, name));
+                        }
+                    });
+                }
+            });
+
+            if (id != null) exploitationMarkersById[id] = marker;
+            exploitationsLayer.addLayer(marker);
+        });
+
+        exploitationsLayer.addTo(map);
+        applyMarkerHighlight();
+    }
+
+    function applyFiltersAndRender() {
+        var features = allFeatures.slice();
+        if (selectedCommuneId) {
+            features = features.filter(function (f) {
+                var p = f.properties || {};
+                return normalizeId(p.commune_id) === selectedCommuneId;
+            });
+        } else if (selectedWilayaId) {
+            features = features.filter(function (f) {
+                var p = f.properties || {};
+                var communeId = normalizeId(p.commune_id);
+                var commune = communeById[communeId];
+                return commune && normalizeId(commune.wilaya_id) === selectedWilayaId;
+            });
+        }
+
+        filteredFeatures = ensureVisibleSelectedExploitation(features);
+        renderPoints(filteredFeatures);
+        populateExploitationList(filteredFeatures);
+        updateCount(filteredFeatures.length);
+    }
+
+    function fitLayerBounds(layer, maxZoom) {
+        if (!map || !layer) return;
+        var bounds = layer.getBounds && layer.getBounds();
+        if (bounds && bounds.isValid && bounds.isValid()) {
+            map.fitBounds(bounds, { maxZoom: maxZoom || 11, padding: [20, 20] });
+        }
+    }
+
+    async function loadLookups() {
+        try {
+            var activities = await Api.request('/type_activites/?skip=0&limit=500', { method: 'GET', auth: false, silent: true });
+            (activities || []).forEach(function (a) {
+                var id = normalizeId(a.id);
+                if (!id) return;
+                activiteNameById[id] = (getLang() === 'ar' ? (a.nom_ar || a.nom_fr) : (a.nom_fr || a.nom_ar)) || ('#' + id);
+            });
+        } catch (_) {}
+
+        // A-13: exploitant names are loaded on-demand via fetchExploitantName()
+        // (removed bulk GET /exploitants/?limit=5000 to avoid N×8kB payload on page load)
+
+        try {
+            var exploitations = await Api.request('/exploitations/?skip=0&limit=5000', { method: 'GET', silent: true });
+            (exploitations || []).forEach(function (e) {
+                var id = normalizeId(e.id);
+                if (!id) return;
+                exploitationById[id] = e;
+            });
+        } catch (_) {}
+    }
+
+    async function loadWilayas() {
+        var geojsonItems = [];
+        var items = [];
+        try {
+            var geojson = await Api.request('/wilayas/geojson?skip=0&limit=200', { method: 'GET', auth: false, silent: true });
+            if (geojson && geojson.features && geojson.features.length) {
+                if (wilayasLayer) map.removeLayer(wilayasLayer);
+
+                wilayasLayer = L.geoJSON(geojson, {
+                    style: { color: '#1C4B2D', weight: 1.5, fillOpacity: 0.05, fillColor: '#1C4B2D' },
+                    onEachFeature: function (feat, layer) {
+                        var p = feat.properties || {};
+                        var n = pickLocalizedLabel(p.nom_fr, p.nom_ar, p.nom);
+                        var id = normalizeId(feat.id || p.id);
+                        var code = p.code;
+                        if (id && code != null) wilayaCodeById[id] = String(code);
+                        if (n) layer.bindTooltip(n, { direction: 'center', className: 'leaflet-wilaya-tooltip' });
+                    }
+                }).addTo(map);
+
+                geojsonItems = (geojson.features || []).map(function (f) {
+                    var p = f.properties || {};
+                    return {
+                        value: normalizeId(f.id || p.id),
+                        label: pickLocalizedLabel(p.nom_fr, p.nom_ar, p.nom || String(p.id || '')),
+                        code: p.code || ''
+                    };
+                }).filter(function (x) { return x.value != null; });
+            }
+        } catch (e) {
+            console.warn('wilayas geojson unavailable', e);
+        }
+
+        try {
+            var rows = await Api.request('/wilayas/?skip=0&limit=200', { method: 'GET', auth: false, silent: true });
+            var normalizedRows = Array.isArray(rows)
+                ? rows
+                : (rows && Array.isArray(rows.items) ? rows.items : []);
+
+            items = normalizedRows.map(function (w) {
+                return {
+                    value: normalizeId(w.id),
+                    label: pickLocalizedLabel(w.nom_fr, w.nom_ar, String(w.id || '')),
+                    code: w.code || ''
+                };
+            }).filter(function (x) { return x.value != null; });
+        } catch (e) {
+            console.warn('wilayas list unavailable', e);
+        }
+
+        if (!items.length) {
+            items = geojsonItems.slice();
+        }
+
+        if (!items.length) {
+            try {
+                var res = await fetch('/api/wilayas/?skip=0&limit=200');
+                if (res.ok) {
+                    var raw = await res.json();
+                    var rawRows = Array.isArray(raw)
+                        ? raw
+                        : (raw && Array.isArray(raw.items) ? raw.items : []);
+                    items = rawRows.map(function (w) {
+                        return {
+                            value: normalizeId(w.id),
+                            label: pickLocalizedLabel(w.nom_fr, w.nom_ar, String(w.id || '')),
+                            code: w.code || ''
+                        };
+                    }).filter(function (x) { return x.value != null; });
+                }
+            } catch (e) {
+                console.warn('wilayas fetch fallback unavailable', e);
+            }
+        }
+
+        items.sort(function (a, b) {
+            var ac = String(a.code || '').padStart(2, '0');
+            var bc = String(b.code || '').padStart(2, '0');
+            return ac.localeCompare(bc);
+        });
+
+        if (!items.length) {
+            if (window.UI && typeof window.UI.showError === 'function') {
+                window.UI.showError(window.t ? window.t('map_load_error') : 'map_load_error');
+            }
+        }
+
+        populateWilayaSelect(items);
+        resetWilayaStyle();
+    }
+
+    function ensureWilayaSelectLoaded() {
+        var sel = document.getElementById('sig-wilaya');
+        if (!sel || !alive || wilayaLoadRetryDone) return;
+        if ((sel.options && sel.options.length > 1)) return;
+
+        wilayaLoadRetryDone = true;
+        loadWilayas()
+            .then(function () {
+                applyFiltersAndRender();
+            })
+            .catch(function (e) {
+                console.warn('ensureWilayaSelectLoaded', e);
+            });
+    }
+
+    function populateWilayaSelect(items){
+        var sel = document.getElementById('sig-wilaya');
+        if(!sel) return;
+        sel.innerHTML = '<option value="" data-i18n="all_wilayas">Toutes les wilayas</option>';
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(sel);
+        }
+        items.forEach(function(item){
+            var opt = document.createElement('option');
+            opt.value = item.value;
+            var code = String(item.code || '').trim();
+            opt.textContent = code ? (code + ' - ' + item.label) : item.label;
+            sel.appendChild(opt);
+        });
+    }
+
+    async function loadCommunesForWilaya(wilayaId) {
+        var sel = document.getElementById('sig-commune');
+        if (sel) {
+            sel.disabled = !wilayaId;
+            sel.innerHTML = '<option value="" data-i18n="all_communes">Toutes les communes</option>';
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(sel);
+            }
+        }
+
+        if (communesLayer) {
+            map.removeLayer(communesLayer);
+            communesLayer = null;
+        }
+        communeById = {};
+
+        if (!wilayaId) return;
+
+        var options = [];
+        try {
+            var geojson = await Api.request('/communes/geojson?skip=0&limit=5000&wilaya_id=' + wilayaId, { method: 'GET', auth: false, silent: true });
+            if (geojson && geojson.features && geojson.features.length) {
+                communesLayer = L.geoJSON(geojson, {
+                    style: { color: '#98a2b3', weight: 1.2, fillOpacity: 0.04, fillColor: '#98a2b3' },
+                    onEachFeature: function (feat, layer) {
+                        var p = feat.properties || {};
+                        var id = normalizeId(feat.id || p.id);
+                        var nameLabel = pickLocalizedLabel(p.nom_fr, p.nom_ar, String(p.id || id || ''));
+                        if (id) communeById[id] = {
+                            id: id,
+                            wilaya_id: normalizeId(p.wilaya_id),
+                            nom_fr: cleanLabel(p.nom_fr),
+                            nom_ar: cleanLabel(p.nom_ar),
+                            layer: layer
+                        };
+                        var label = nameLabel;
+                        if (label) layer.bindTooltip(label, { direction: 'center' });
+                    }
+                }).addTo(map);
+
+                options = (geojson.features || []).map(function (f) {
+                    var p = f.properties || {};
+                    return {
+                        value: normalizeId(f.id || p.id),
+                        label: pickLocalizedLabel(p.nom_fr, p.nom_ar, String(p.id || ''))
+                    };
+                }).filter(function (x) { return x.value != null; });
+            }
+        } catch (e) {
+            console.warn('communes geojson unavailable', e);
+        }
+
+        if (!options.length) {
+            var rows = await Api.request('/communes/wilaya/' + wilayaId, { method: 'GET', auth: false, silent: true });
+            options = (rows || []).map(function (c) {
+                var id = normalizeId(c.id);
+                if (id) {
+                    communeById[id] = {
+                        id: id,
+                        wilaya_id: normalizeId(c.wilaya_id),
+                        nom_fr: cleanLabel(c.nom_fr),
+                        nom_ar: cleanLabel(c.nom_ar),
+                        layer: null
+                    };
+                }
+                return {
+                    value: id,
+                    label: pickLocalizedLabel(c.nom_fr, c.nom_ar, String(c.id || ''))
+                };
+            }).filter(function (x) { return x.value != null; });
+        }
+
+        options.sort(function (a, b) { return a.label.localeCompare(b.label); });
+        options.forEach(function (item) {
+            var opt = document.createElement('option');
+            opt.value = item.value;
+            opt.textContent = item.label;
+            sel.appendChild(opt);
+        });
+        resetCommuneStyle();
+    }
+
+    function buildViewportBbox() {
+        if (!map || typeof map.getBounds !== 'function') return null;
+        var bounds = map.getBounds();
+        if (!bounds || !bounds.isValid || !bounds.isValid()) return null;
+        var west = bounds.getWest();
+        var south = bounds.getSouth();
+        var east = bounds.getEast();
+        var north = bounds.getNorth();
+        return [west, south, east, north].map(function (v) { return Number(v).toFixed(6); }).join(',');
+    }
+
+    function scheduleViewportReload(force) {
+        if (!alive || !map) return;
+        if (viewportLoadTimer) {
+            clearTimeout(viewportLoadTimer);
+        }
+        viewportLoadTimer = setTimeout(function () {
+            loadExploitationsForViewport(!!force);
+        }, 240);
+    }
+
+    async function loadExploitationsForViewport(force) {
+        var bbox = buildViewportBbox();
+        if (!bbox) return;
+
+        if (!force && lastViewportBbox === bbox) {
+            return;
+        }
+
+        lastViewportBbox = bbox;
+        var requestSeq = ++viewportRequestSeq;
+        var geojson = null;
+        try {
+            geojson = await Api.getExploitationsGeoJSON({
+                skip: 0,
+                limit: 5000,
+                bbox: bbox,
+                commune_id: selectedCommuneId || null,
+            });
+        } catch (e) {
+            console.warn('exploitations geojson unavailable', e);
+        }
+
+        if (requestSeq !== viewportRequestSeq || !alive) {
+            return;
+        }
+
+        if (!geojson || !geojson.features) {
+            try {
+                var rows = await Api.request('/exploitations/?skip=0&limit=5000', { method: 'GET', silent: true });
+                geojson = {
+                    type: 'FeatureCollection',
+                    features: (rows || []).filter(function (r) {
+                        return r && r.latitude != null && r.longitude != null;
+                    }).map(function (r) {
+                        return {
+                            type: 'Feature',
+                            id: r.id,
+                            geometry: { type: 'Point', coordinates: [Number(r.longitude), Number(r.latitude)] },
+                            properties: r
+                        };
+                    })
+                };
+            } catch (fallbackErr) {
+                console.warn('exploitations fallback unavailable', fallbackErr);
+                geojson = { type: 'FeatureCollection', features: [] };
+            }
+        }
+
+        allFeatures = (geojson && geojson.features) ? geojson.features : [];
+
+        allFeatures.forEach(function (f) {
+            var props = f.properties || {};
+            var id = normalizeId(props.id || f.id);
+            if (!id) return;
+            var extra = exploitationById[id] || {};
+            props.activite_exploitation_id = props.activite_exploitation_id || extra.activite_exploitation_id;
+            props.superficie_batie = props.superficie_batie != null ? props.superficie_batie : extra.superficie_batie;
+            props.superficie_non_batie = props.superficie_non_batie != null ? props.superficie_non_batie : extra.superficie_non_batie;
+            f.properties = props;
+        });
+
+        applyFiltersAndRender();
+    }
+
+    // A-14: RBAC-differentiated UX — role badge + navigation helpers
+    var _currentUserCache = null;
+
+    async function loadCurrentUser() {
+        if (_currentUserCache) return _currentUserCache;
+        try {
+            var u = window.currentUser || (window.App && window.App.user) || null;
+            if (u && u.role) { _currentUserCache = u; return u; }
+            u = await Api.request('/auth/me', { method: 'GET', silent: true });
+            if (u) { _currentUserCache = u; return u; }
+        } catch (_) {}
+        return null;
+    }
+
+    async function applyRoleUX() {
+        var badge = document.getElementById('sig-role-badge');
+        if (!badge) return;
+        var user = await loadCurrentUser();
+        if (!user) return;
+
+        var role = String(user.role || '').toLowerCase();
+        var t = window.t || function (k, fb) { return fb || k; };
+        var labelKey = 'sig_role_' + role;
+        var defaultLabels = {
+            agent: 'Agent — territoire restreint',
+            controleur: 'Contrôleur — wilaya(s) assignée(s)',
+            supervisor: 'Superviseur — portée nationale',
+            admin: 'Administrateur — portée nationale'
+        };
+        var label = t(labelKey, defaultLabels[role] || role);
+        var icon = { agent: 'fa-user-shield', controleur: 'fa-search', supervisor: 'fa-eye', admin: 'fa-cog' }[role] || 'fa-user';
+
+        badge.innerHTML = '<i class="fas ' + icon + '"></i> ' + escapeHtml(label);
+        badge.className = 'sig-role-badge role-' + role;
+        badge.classList.remove('sig-hidden');
+
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(badge.parentElement);
+        }
+    }
+
+    // A-12: SIG navigation helpers (contextual action menu)
+    window.SIGNav = {
+        goExploitation: function (id) {
+            window.location.hash = '#exploitations';
+        },
+        goExploitant: function (expId) {
+            // Store target exploitant ID to highlight on the exploitants page
+            try { sessionStorage.setItem('focus_exploitant', String(expId)); } catch (_) {}
+            window.location.hash = '#exploitants';
+        },
+        goDossiers: function (exploitationId) {
+            try { sessionStorage.setItem('focus_exploitation', String(exploitationId)); } catch (_) {}
+            window.location.hash = '#recensements';
+        },
+        createDossier: function (exploitationId) {
+            try { sessionStorage.setItem('focus_exploitation', String(exploitationId)); } catch (_) {}
+            window.location.hash = '#census-wizard';
+        }
+    };
+
+    function initMap(){
+        if (!alive) return;
+        disposeMap();
+        wilayaLoadRetryDone = false;
+
+    // Leaflet should be loaded in master.html
+    if(typeof L === 'undefined'){
+        document.getElementById('sig-map-container').innerHTML=
+            '<div class="app-state app-state-error"><i class="fas fa-exclamation-triangle app-state-icon"></i>' + (window.t ? window.t('leaflet_unavailable') : 'leaflet_unavailable') + '</div>';
+        return;
+    }
+
+    map = L.map('sig-map-container').setView([28.0339, 1.6596], 5);
+
+    var tileErrorCount = 0;
+    var offlineBanner = document.getElementById('sig-offline-banner');
+
+    var tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://www.openstreetmap.org/">OpenStreetMap</a>',
+        maxZoom: 18
+    }).addTo(map);
+
+    /* Show offline banner after 3 consecutive tile errors; hide on first success */
+    tileLayer.on('tileerror', function () {
+        tileErrorCount++;
+        if (tileErrorCount >= 3 && offlineBanner) {
+            offlineBanner.classList.remove('sig-hidden');
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(offlineBanner);
+            }
+        }
+    });
+    tileLayer.on('tileload', function () {
+        tileErrorCount = 0;
+        if (offlineBanner) { offlineBanner.classList.add('sig-hidden'); }
+    });
+
+    Promise.resolve()
+        .then(loadLookups)
+        .then(function(){
+            return Promise.allSettled([loadWilayas(), loadExploitationsForViewport(true)]);
+        })
+        .then(function(results){
+            if (!alive) return;
+            var mapError = results.some(function (r) { return r.status === 'rejected'; });
+            if (mapError && window.UI && typeof window.UI.showError === 'function') {
+                window.UI.showError(window.t ? window.t('map_load_error') : 'map_load_error');
+            }
+            applyFiltersAndRender();
+            setTimeout(ensureWilayaSelectLoaded, 700);
+        });
+
+    map.on('moveend', function () {
+        scheduleViewportReload(false);
+    });
+
+    window.filterSIGMap = function(){
+        var wilayaId = normalizeId(document.getElementById('sig-wilaya').value);
+        selectedWilayaId = wilayaId;
+        selectedCommuneId = null;
+        selectedExploitationId = null;
+
+        resetWilayaStyle();
+
+        if (wilayaId && wilayasLayer) {
+            wilayasLayer.eachLayer(function (layer) {
+                var feat = layer.feature || {};
+                var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
+                if (id === wilayaId) {
+                    fitLayerBounds(layer, 9);
+                }
+            });
+        }
+
+        loadCommunesForWilaya(wilayaId)
+            .then(function () {
+                resetCommuneStyle();
+                scheduleViewportReload(true);
+            })
+            .catch(function (e) { console.warn('loadCommunesForWilaya', e); });
+    };
+
+    window.filterSIGMapByCommune = function () {
+        selectedCommuneId = normalizeId(document.getElementById('sig-commune').value);
+        selectedExploitationId = null;
+        resetCommuneStyle();
+
+        if (selectedCommuneId && communesLayer) {
+            communesLayer.eachLayer(function (layer) {
+                var feat = layer.feature || {};
+                var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
+                if (id === selectedCommuneId) {
+                    fitLayerBounds(layer, 12);
+                }
+            });
+        }
+
+        scheduleViewportReload(true);
+    };
+
+    window.selectSIGExploitation = function (exploitationId) {
+        selectedExploitationId = normalizeId(exploitationId);
+        applyFiltersAndRender();
+        applyMarkerHighlight();
+
+        var marker = exploitationMarkersById[selectedExploitationId];
+        if (marker) {
+            if (exploitationsLayer && typeof exploitationsLayer.zoomToShowLayer === 'function') {
+                exploitationsLayer.zoomToShowLayer(marker, function () {
+                    map.panTo(marker.getLatLng(), { animate: true });
+                    marker.openPopup();
+                });
+            } else {
+                map.panTo(marker.getLatLng(), { animate: true });
+                marker.openPopup();
+            }
+        }
+    };
+
+    window.resetSIGFilters = function () {
+        selectedWilayaId = null;
+        selectedCommuneId = null;
+        selectedExploitationId = null;
+
+        var wilayaSel = document.getElementById('sig-wilaya');
+        if (wilayaSel) wilayaSel.value = '';
+
+        loadCommunesForWilaya(null)
+            .then(function () {
+                resetWilayaStyle();
+                resetCommuneStyle();
+                scheduleViewportReload(true);
+                if (map && allFeatures.length && exploitationsLayer && exploitationsLayer.getBounds) {
+                    fitLayerBounds(exploitationsLayer, 10);
+                }
+            });
+    };
+
+    // Fix map size after render (container may not be sized yet)
+    invalidateTimer = setTimeout(function(){ if (map) map.invalidateSize(); }, 400);
+    }
+
+    window.PageMount = function(){
+        alive = true;
+        initMap();
+        applyRoleUX();
+    };
+
+    window.PageUnmount = function(){
+        alive = false;
+        disposeMap();
+    };
+})();
+</script>

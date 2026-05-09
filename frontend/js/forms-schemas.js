@@ -1,0 +1,97 @@
+(function () {
+    var Schemas = {
+        exploitant: {
+            idField: 'id',
+            fields: [
+                { name: 'nom_fr', label: 'Nom (fr)', type: 'text', required: true },
+                { name: 'nom_ar', label: 'Nom (ar)', type: 'text' },
+                { name: 'prenom_fr', label: 'Prenom (fr)', type: 'text', required: true },
+                { name: 'prenom_ar', label: 'Prenom (ar)', type: 'text' },
+                { name: 'sexe_id', label: 'Sexe', type: 'select', optionsEndpoint: '/sexes/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'date_naissance', label: 'Date naissance', type: 'date' },
+                { name: 'nin', label: 'NIN', type: 'text' },
+                { name: 'nis', label: 'NIS', type: 'text' },
+                { name: 'telephone', label: 'Telephone', type: 'text' },
+                { name: 'email', label: 'Email', type: 'email' },
+                { name: 'adresse_fr', label: 'Adresse (fr)', type: 'text' },
+                { name: 'adresse_ar', label: 'Adresse (ar)', type: 'text' },
+                { name: 'niveau_instruction_id', label: 'Niveau instruction', type: 'select', optionsEndpoint: '/niveau_instructions/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'formation_agricole_id', label: 'Formation agricole', type: 'select', optionsEndpoint: '/formation_agricoles/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'type_assurance_id', label: 'Type assurance', type: 'select', optionsEndpoint: '/type_assurances/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'nature_exploitant_id', label: 'Nature exploitant', type: 'select', optionsEndpoint: '/nature_exploitants/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'num_securite_sociale', label: 'NSS', type: 'text' },
+                { name: 'nb_coexploitants', label: 'Nb co-exploitants', type: 'number', min: 0 },
+                { name: 'inscrit_chambre_agri', label: 'Inscrit chambre agri', type: 'checkbox' },
+                { name: 'inscrit_chambre_peche', label: 'Inscrit chambre peche', type: 'checkbox' },
+                { name: 'inscrit_union_paysans', label: 'Inscrit union paysans', type: 'checkbox' },
+                { name: 'inscrit_chambre_artisanat', label: 'Inscrit chambre artisanat', type: 'checkbox' },
+                { name: 'inscrit_chambre_commerce', label: 'Inscrit chambre commerce', type: 'checkbox' },
+                { name: 'beneficie_dispositif_social', label: 'Beneficie dispositif social', type: 'checkbox' },
+                { name: 'issu_famille_agricole', label: 'Issu famille agricole', type: 'checkbox' },
+                { name: 'est_exploitant_principal', label: 'Exploitant principal', type: 'checkbox' },
+            ],
+        },
+
+        exploitation: {
+            idField: 'id',
+            fields: [
+                { name: 'exploitant_id', label: 'Exploitant', type: 'select', required: true, optionsEndpoint: '/exploitants/?skip=0&limit=500', optionValue: 'id', optionLabel: 'nom_fr' },
+                { name: 'commune_id', label: 'Commune', type: 'select', required: true, optionsEndpoint: '/communes/?skip=0&limit=500', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'statut_juridique_id', label: 'Statut juridique', type: 'select', optionsEndpoint: '/statut_juridiques/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'activite_exploitation_id', label: 'Activite', type: 'select', optionsEndpoint: '/type_activites/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'type_telephone_id', label: 'Type telephone', type: 'select', optionsEndpoint: '/type_telephones/', optionValue: 'id', optionLabel: 'nom_fr', auth: false },
+                { name: 'nom_exploitation_fr', label: 'Nom exploitation (fr)', type: 'text' },
+                { name: 'nom_exploitation_ar', label: 'Nom exploitation (ar)', type: 'text' },
+                { name: 'district_fr', label: 'District (fr)', type: 'text' },
+                { name: 'district_ar', label: 'District (ar)', type: 'text' },
+                { name: 'latitude', label: 'Latitude', type: 'number', step: '0.0000001' },
+                { name: 'longitude', label: 'Longitude', type: 'number', step: '0.0000001' },
+                { name: 'acces_reseau_electrique', label: 'Acces reseau electrique', type: 'checkbox' },
+                { name: 'acces_reseau_telephonique', label: 'Acces reseau telephonique', type: 'checkbox' },
+                { name: 'acces_internet', label: 'Acces internet', type: 'checkbox' },
+                { name: 'internet_agri', label: 'Internet agri', type: 'checkbox' },
+                { name: 'eac_concession', label: 'EAC concession', type: 'checkbox' },
+                { name: 'logement_occupant', label: 'Logement occupant', type: 'checkbox' },
+                { name: 'nb_exploitants_eac', label: 'Nb exploitants EAC', type: 'number', min: 0 },
+                { name: 'nb_menages', label: 'Nb menages', type: 'number', min: 0 },
+                { name: 'superficie_batie', label: 'Superficie batie', type: 'number', step: '0.01', min: 0 },
+                { name: 'superficie_non_batie', label: 'Superficie non batie', type: 'number', step: '0.01', min: 0 },
+                { name: 'accessibilite_ids', label: 'Accessibilites (N-N)', type: 'multiselect', optionsEndpoint: '/type_accessibilites/', optionValue: 'id', optionLabel: 'nom_fr', auth: false, relation: 'accessibilites' },
+                { name: 'source_energie_type_ids', label: 'Sources energie (N-N)', type: 'multiselect', optionsEndpoint: '/source_energie_types/', optionValue: 'id', optionLabel: 'nom_fr', auth: false, relation: 'sources_energie' },
+            ],
+        },
+
+        userAdmin: {
+            idField: 'id',
+            fields: [
+                { name: 'prenom_fr', label: 'Prenom (fr)', type: 'text', required: true },
+                { name: 'nom_fr', label: 'Nom (fr)', type: 'text', required: true },
+                { name: 'prenom_ar', label: 'Prenom (ar)', type: 'text' },
+                { name: 'nom_ar', label: 'Nom (ar)', type: 'text' },
+                { name: 'email', label: 'Email', type: 'email', required: true },
+                { name: 'tel', label: 'Telephone', type: 'text' },
+                { name: 'password', label: 'Mot de passe', type: 'password', minLength: 8 },
+                { name: 'status', label: 'Actif', type: 'checkbox' },
+                { name: 'roles', label: 'Roles', type: 'multiselect-static', options: [
+                    { value: 'admin', label: 'Admin' },
+                    { value: 'supervisor', label: 'Supervisor' },
+                    { value: 'controleur', label: 'Controleur' },
+                    { value: 'agent', label: 'Agent' },
+                ] },
+            ],
+        },
+
+        profile: {
+            fields: [
+                { name: 'prenom_fr', label: 'Prenom (fr)', type: 'text', required: true },
+                { name: 'nom_fr', label: 'Nom (fr)', type: 'text', required: true },
+                { name: 'prenom_ar', label: 'Prenom (ar)', type: 'text' },
+                { name: 'nom_ar', label: 'Nom (ar)', type: 'text' },
+                { name: 'email', label: 'Email', type: 'email', required: true },
+                { name: 'tel', label: 'Telephone', type: 'text' },
+            ],
+        },
+    };
+
+    window.FormSchemas = Schemas;
+})();

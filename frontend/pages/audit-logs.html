@@ -1,0 +1,71 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="audit_logs">Journal des opérations</h2>
+    </div>
+
+    <div class="page-action-bar">
+        <div id="page-nav-actions"></div>
+        <div class="page-actions">
+            <button class="app-btn app-btn-muted" onclick="window.AuditLogsPage && window.AuditLogsPage.resetFilters()">
+                <i class="fas fa-undo"></i>
+                <span data-i18n="clear_filters">Réinitialiser</span>
+            </button>
+            <button class="app-btn app-btn-primary" onclick="window.AuditLogsPage && window.AuditLogsPage.applyFilters()">
+                <i class="fas fa-filter"></i>
+                <span data-i18n="apply_filters">Appliquer</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="table-shell" style="padding:12px; margin-bottom:10px;">
+        <div class="form-grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <div class="form-field" style="margin:0;">
+                <label for="audit-filter-user" data-i18n="user">Utilisateur</label>
+                <input id="audit-filter-user" class="app-input" type="number" min="1" placeholder="ID utilisateur">
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="audit-filter-entity" data-i18n="entity_type">Type entité</label>
+                <input id="audit-filter-entity" class="app-input" type="text" placeholder="ex: exploitant">
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="audit-filter-action" data-i18n="action">Action</label>
+                <select id="audit-filter-action" class="app-input app-select">
+                    <option value="">--</option>
+                    <option value="create">create</option>
+                    <option value="update">update</option>
+                    <option value="delete">delete</option>
+                    <option value="transition">transition</option>
+                </select>
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="audit-filter-date-from" data-i18n="date_from">Date début</label>
+                <input id="audit-filter-date-from" class="app-input" type="datetime-local">
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="audit-filter-date-to" data-i18n="date_to">Date fin</label>
+                <input id="audit-filter-date-to" class="app-input" type="datetime-local">
+            </div>
+        </div>
+    </div>
+
+    <div class="table-shell">
+        <table class="app-table data-table">
+            <thead>
+                <tr>
+                    <th data-i18n="created_date">Date</th>
+                    <th data-i18n="user">Utilisateur</th>
+                    <th data-i18n="action">Action</th>
+                    <th data-i18n="entity">Entité</th>
+                    <th data-i18n="entity_id">ID entité</th>
+                    <th data-i18n="changes">Changements</th>
+                </tr>
+            </thead>
+            <tbody id="audit-logs-tbody">
+                <tr><td colspan="6" class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div id="audit-logs-pagination" class="pagination-bar"></div>
+</div>
+<script src="js/audit-logs.js"></script>

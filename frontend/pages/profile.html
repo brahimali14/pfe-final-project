@@ -1,0 +1,228 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="profile">الملف الشخصي</h2>
+    </div>
+
+    <div class="panel-grid">
+        <div class="panel-card form-panel">
+            <h3 class="section-heading compact-heading">
+                <i class="fas fa-id-card section-heading-icon"></i>
+                <span data-i18n="profile_info">المعلومات الشخصية</span>
+            </h3>
+            <form id="profile-form" onsubmit="submitProfile(event)">
+                <div id="profile-form-body" class="form-grid-2"></div>
+                <div class="form-actions">
+                    <button type="submit" id="btn-save-profile" class="app-btn app-btn-primary" data-i18n="save">حفظ</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="panel-card form-panel">
+            <h3 class="section-heading compact-heading">
+                <i class="fas fa-key section-heading-icon"></i>
+                <span data-i18n="change_password">تغيير كلمة المرور</span>
+            </h3>
+            <form id="password-form" onsubmit="submitPassword(event)">
+                <div class="form-field">
+                    <label data-i18n="current_password">كلمة المرور الحالية</label>
+                    <input id="current-password" name="current-password" type="password" autocomplete="current-password" required minlength="12" class="app-input">
+                </div>
+                <div class="form-field">
+                    <label data-i18n="new_password">كلمة المرور الجديدة</label>
+                    <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="12" class="app-input">
+                </div>
+                <div class="form-field">
+                    <label data-i18n="confirm_password">تأكيد كلمة المرور</label>
+                    <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="12" class="app-input">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" id="btn-save-password" class="app-btn app-btn-secondary" data-i18n="update_password">تحديث كلمة المرور</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Territory panel — shown only for non-admin roles -->
+    <div id="territory-panel" class="panel-card" style="display:none; margin-top:1.5rem;">
+        <h3 class="section-heading compact-heading">
+            <i class="fas fa-map-marked-alt section-heading-icon"></i>
+            <span data-i18n="territory_work_zone">منطقة العمل</span>
+        </h3>
+        <div id="territory-panel-body" style="padding:1rem 0;">
+            <div id="territory-loading" class="text-center" style="color:var(--text-muted);">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var SCHEMA = (window.FormSchemas && window.FormSchemas.profile) || { fields: [] };
+    var alive = false;
+
+    async function loadProfile() {
+        if (!alive) return;
+        var formBody = document.getElementById('profile-form-body');
+        if (!formBody || !window.CrudForm) return;
+        var me = await Api.getMe();
+        if (!alive) return;
+        await window.CrudForm.renderForm(formBody, SCHEMA, me || {});
+
+        // Show territory panel for non-admin roles
+        var roles = (me && me.roles) || [];
+        var isAdmin = roles.includes('admin');
+        if (!isAdmin && roles.length > 0) {
+            var panel = document.getElementById('territory-panel');
+            if (panel) panel.style.display = '';
+            loadTerritories();
+        }
+    }
+
+    async function loadTerritories() {
+        if (!alive) return;
+        var body = document.getElementById('territory-panel-body');
+        var loading = document.getElementById('territory-loading');
+        if (!body) return;
+
+        try {
+            var territories = await Api.getMyTerritories();
+            if (!alive) return;
+
+            var lang = (window.I18n && typeof window.I18n.getLanguage === 'function')
+                ? window.I18n.getLanguage() : 'ar';
+            var isAr = (lang === 'ar');
+            var t = window.t || function (k) { return k; };
+
+            if (!territories || territories.length === 0) {
+                body.innerHTML =
+                    '<p style="color:var(--text-muted);padding:0.5rem 0;" data-i18n="territory_no_assignment">' +
+                    t('territory_no_assignment') + '</p>';
+                return;
+            }
+
+            // Build chips
+            var html = '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;padding:0.25rem 0;">';
+            territories.forEach(function (terr) {
+                var label = '';
+                var icon = '';
+                if (terr.scope_type === 'commune') {
+                    var cName = isAr ? terr.commune_nom_ar : terr.commune_nom_fr;
+                    var wName = isAr ? terr.wilaya_nom_ar : terr.wilaya_nom_fr;
+                    label = (cName || terr.commune_id) + (wName ? ' — ' + wName : '');
+                    icon = 'fas fa-city';
+                } else if (terr.scope_type === 'wilaya') {
+                    var wName = isAr ? terr.wilaya_nom_ar : terr.wilaya_nom_fr;
+                    label = wName || terr.wilaya_id;
+                    icon = 'fas fa-map-marker-alt';
+                } else {
+                    label = t('territory_national_scope');
+                    icon = 'fas fa-globe';
+                }
+                var scopeLabel = t('territory_scope_' + terr.scope_type) || terr.scope_type;
+                html +=
+                    '<span class="badge badge-info" style="font-size:0.85rem;padding:0.35em 0.75em;display:inline-flex;align-items:center;gap:0.4em;">' +
+                    '<i class="' + icon + '" style="font-size:0.75em;opacity:0.8;"></i>' +
+                    '<strong>' + scopeLabel + '</strong>: ' +
+                    '<span>' + (label || '—') + '</span>' +
+                    '</span>';
+            });
+            html += '</div>';
+            body.innerHTML = html;
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(body);
+            }
+        } catch (_) {
+            if (!alive) return;
+            var loading = document.getElementById('territory-loading');
+            if (loading) {
+                loading.innerHTML = '<span style="color:var(--danger);">' +
+                    (window.t ? window.t('territory_communes_error') : 'Erreur de chargement') + '</span>';
+            }
+        }
+    }
+
+    window.submitProfile = async function (event) {
+        event.preventDefault();
+        if (!alive) return;
+        var raw = window.CrudForm.collectValues(SCHEMA);
+        var errors = window.CrudForm.validate(SCHEMA, raw, 'edit');
+        if (errors.length) {
+            if (window.UI && typeof window.UI.showError === 'function') window.UI.showError(errors[0]);
+            return;
+        }
+
+        var btn = document.getElementById('btn-save-profile');
+        if (btn) btn.disabled = true;
+        try {
+            await Api.updateProfile(raw);
+            if (window.UI && typeof window.UI.showSuccess === 'function') {
+                window.UI.showSuccess(window.t ? window.t('operation_success') : 'operation_success');
+            }
+        } catch (_) {
+            // handled globally by Api.request
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.submitPassword = async function (event) {
+        event.preventDefault();
+        if (!alive) return;
+
+        var currentPassword = (document.getElementById('current-password').value || '').trim();
+        var newPassword = (document.getElementById('new-password').value || '').trim();
+        var confirmPassword = (document.getElementById('confirm-password').value || '').trim();
+
+        if (newPassword.length < 12) {
+            if (window.UI && typeof window.UI.showError === 'function') window.UI.showError(window.t ? window.t('password_min_length') : 'password_min_length');
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            if (window.UI && typeof window.UI.showError === 'function') window.UI.showError(window.t ? window.t('password_mismatch') : 'password_mismatch');
+            return;
+        }
+
+        var btn = document.getElementById('btn-save-password');
+        if (btn) btn.disabled = true;
+        try {
+            await Api.changePassword(currentPassword, newPassword);
+            document.getElementById('password-form').reset();
+            if (window.UI && typeof window.UI.showSuccess === 'function') {
+                window.UI.showSuccess(window.t ? window.t('password_updated_relogin') : 'password_updated_relogin');
+            }
+            setTimeout(async function () {
+                await Api.logout();
+                window.location.href = 'login.html';
+            }, 1200);
+        } catch (_) {
+            // handled globally by Api.request
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    };
+
+    window.PageMount = function () {
+        alive = true;
+        loadProfile();
+
+        // Re-render territory chips when language changes
+        window._profileLangHandler = function () {
+            if (alive) loadTerritories();
+        };
+        window.addEventListener('app:language-changed', window._profileLangHandler);
+    };
+
+    window.PageUnmount = function () {
+        alive = false;
+        if (window._profileLangHandler) {
+            window.removeEventListener('app:language-changed', window._profileLangHandler);
+            window._profileLangHandler = null;
+        }
+        var panel = document.getElementById('territory-panel');
+        if (panel) panel.style.display = 'none';
+        var passwordForm = document.getElementById('password-form');
+        if (passwordForm) passwordForm.reset();
+    };
+})();
+</script>

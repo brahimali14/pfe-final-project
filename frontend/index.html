@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+<head>
+    <!--
+        Production deployment requirements (set at reverse proxy / backend layer):
+        Content-Security-Policy:
+          default-src 'self';
+          script-src 'self' https://unpkg.com;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com;
+          font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+          img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org;
+          connect-src 'self' https://agri-api.ministere.dz;
+        X-Frame-Options: DENY
+        X-Content-Type-Options: nosniff
+        Referrer-Policy: strict-origin
+        Strict-Transport-Security: max-age=31536000
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title_public">وزارة الفلاحة - Ministère de l'Agriculture | Vision 2026</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        window.APP_CONFIG = window.APP_CONFIG || {};
+        if (!window.APP_CONFIG.apiBase) {
+            var hostname = window.location.hostname;
+            var isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '';
+            var apiHostname = hostname === '' ? 'localhost' : hostname;
+            window.APP_CONFIG.apiBase = window.location.origin + '/api';
+        }
+    </script>
+</head>
+
+<body>
+    <a href="#main-content" class="skip-link">Passer au contenu principal</a>
+
+
+    <!-- Custom Cursor -->
+
+
+    <!-- Parallax Background -->
+    <div class="parallax-bg">
+        <div class="parallax-layer layer-1" id="layer1"></div>
+        <div class="parallax-layer layer-2" id="layer2"></div>
+    </div>
+
+    <!-- Floating Elements -->
+    <div class="floating-elements">
+        <div class="float-item"></div>
+        <div class="float-item"></div>
+        <div class="float-item"></div>
+    </div>
+
+    <header role="banner">
+        <a class="logo" href="#home" aria-label="Retour a l'accueil">
+            <div class="logo-wrap">
+                <div>green<span>ish</span></div>
+                <div class="logo-subtitle lang-text" data-i18n="portal_subtitle" data-fr="Portail Agricole National"
+                    data-ar="البوابة الفلاحية الوطنية">Portail Agricole National</div>
+            </div>
+        </a>
+        <nav aria-label="Navigation principale">
+            <ul>
+                <li><a href="#home" class="lang-text" data-i18n="nav_home" data-ar="الرئيسية" data-fr="Accueil">Accueil</a></li>
+                <li><a href="#services" class="lang-text" data-i18n="nav_services" data-ar="الخدمات" data-fr="Services">Services</a></li>
+                <li><a href="#dashboard" class="lang-text" data-i18n="nav_sig" data-ar="الخريطة" data-fr="Carte SIG">Carte SIG</a></li>
+                <li><a href="#contact" class="lang-text" data-i18n="nav_contact" data-ar="اتصل بنا" data-fr="Contact">Contact</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <a id="login-btn" href="login.html" aria-label="Acceder a la connexion">
+                <i class="fas fa-user"></i>
+                <span class="lang-text" data-i18n="login" data-ar="تسجيل الدخول" data-fr="Connexion">Connexion</span>
+            </a>
+            <button id="lang-toggle" type="button" onclick="toggleLanguage()" aria-label="Basculer la langue">
+                <i class="fas fa-globe"></i>
+                <span data-i18n="language_toggle">AR / FR</span>
+            </button>
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1 class="lang-text" data-i18n="hero_title_main" data-ar="وزارة الفلاحة والتنمية الريفية"
+                data-fr="Ministère de l'Agriculture et du Développement Rural">
+                Ministère de l'Agriculture
+                <span class="lang-text" data-i18n="hero_title_sub" data-ar="مديرية الإحصاء" data-fr="Direction des Statistiques">Direction des
+                    Statistiques</span>
+            </h1>
+            <p class="lang-text" data-i18n="hero_desc" data-ar="من أجل فلاحة جزائرية مستدامة وغدٍ أخضر لأجيالنا القادمة"
+                data-fr="Pour une agriculture algérienne durable et un avenir vert pour nos générations">
+                Pour une agriculture algérienne durable
+            </p>
+            <div class="hero-cta-group">
+                <a href="https://www.youtube.com" target="_blank" rel="noreferrer" class="cta-button">
+                    <i class="fab fa-youtube icon-leading"></i>
+                    <span class="lang-text" data-i18n="youtube_cta" data-ar="شاهدنا على يوتيوب"
+                        data-fr="Regardez-nous sur YouTube">Regardez-nous</span>
+                </a>
+
+            </div>
+        </div>
+    </section>
+
+    <section class="section features" id="services">
+        <h2 class="section-title lang-text" data-i18n="services_title" data-ar="خدماتنا" data-fr="Nos Services">Nos Services</h2>
+        <p class="section-subtitle lang-text" data-i18n="services_subtitle" data-ar="منصة الإحصاء الفلاحي لسنة 2026"
+            data-fr="Plateforme de statistiques agricoles 2026">Plateforme de statistiques agricoles 2026</p>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-image">
+                    <img src="assets/images/crop-management.jpg" alt="Crop Management">
+                </div>
+                <div class="feature-content">
+                    <div class="feature-icon"><i class="fas fa-seedling"></i></div>
+                    <h3 class="lang-text" data-i18n="service_crop_title" data-ar="إدارة المحاصيل" data-fr="Gestion des cultures">Gestion des cultures
+                    </h3>
+                    <p class="lang-text" data-i18n="service_crop_desc" data-ar="منصات زراعية متقدمة باستخدام الذكاء الاصطناعي"
+                        data-fr="Plateformes agricoles avancées utilisant l'IA">Plateformes agricoles avancées utilisant
+                        l'IA</p>
+                </div>
+
+                <div class="touch-icon">👆</div>
+                <div class="glow-dots"></div>
+                <div class="light-reflection"></div>
+                <div class="border-glow"></div>
+                <div class="cube-effect">
+                    <div class="cube-face front"></div>
+                    <div class="cube-face back"></div>
+                    <div class="cube-face right"></div>
+                    <div class="cube-face left"></div>
+                    <div class="cube-face top"></div>
+                    <div class="cube-face bottom"></div>
+                </div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-image">
+                    <img src="assets/images/water-image.jpg" alt="Water Solutions">
+                </div>
+                <div class="feature-content">
+                    <div class="feature-icon"><i class="fas fa-water"></i></div>
+                    <h3 class="lang-text" data-i18n="service_water_title" data-ar="حلول المياه" data-fr="Solutions d'eau">Solutions d'eau</h3>
+                    <p class="lang-text" data-i18n="service_water_desc" data-ar="اكتشاف مصادر مياه جديدة"
+                        data-fr="Découvrir de nouvelles sources d'eau">Découvrir de nouvelles sources d'eau</p>
+                </div>
+                <div class="touch-icon">👆</div>
+                <div class="glow-dots"></div>
+                <div class="light-reflection"></div>
+                <div class="border-glow"></div>
+                <div class="cube-effect">
+                    <div class="cube-face front"></div>
+                    <div class="cube-face back"></div>
+                    <div class="cube-face right"></div>
+                    <div class="cube-face left"></div>
+                    <div class="cube-face top"></div>
+                    <div class="cube-face bottom"></div>
+                </div>
+
+            </div>
+            <div class="feature-card">
+                <div class="feature-image">
+                    <img src="assets/images/soil-health.jpg" alt="Soil Health">
+                </div>
+                <div class="feature-content">
+                    <div class="feature-icon"><i class="fas fa-mountain"></i></div>
+                    <h3 class="lang-text" data-i18n="service_soil_title" data-ar="صحة التربة" data-fr="Santé du sol">Santé du sol</h3>
+                    <p class="lang-text" data-i18n="service_soil_desc" data-ar="تحليل دقيق للتربة الزراعية"
+                        data-fr="Analyse précise des sols agricoles">Analyse précise des sols agricoles</p>
+                </div>
+
+                <div class="touch-icon">👆</div>
+                <div class="glow-dots"></div>
+                <div class="light-reflection"></div>
+                <div class="border-glow"></div>
+                <div class="cube-effect">
+                    <div class="cube-face front"></div>
+                    <div class="cube-face back"></div>
+                    <div class="cube-face right"></div>
+                    <div class="cube-face left"></div>
+                    <div class="cube-face top"></div>
+                    <div class="cube-face bottom"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section dashboard" id="dashboard">
+        <h2 class="section-title lang-text" data-i18n="sig_section_title" data-ar="الخريطة - المناطق الزراعية في الجزائر"
+            data-fr="Carte SIG - Zones Agricoles d'Algérie">Carte SIG - Zones Agricoles</h2>
+        <p class="section-subtitle lang-text" data-i18n="sig_section_subtitle" data-ar="نظام المعلومات الجغرافية في الوقت الفعلي"
+            data-fr="Système d'Information Géographique en temps réel">Système d'Information Géographique</p>
+        <div class="sig-container">
+            <h3 class="lang-text" data-i18n="sig_section_map_title" data-ar="خريطة المناطق الزراعية في الجزائر"
+                data-fr="Carte des zones agricoles d'Algérie">Carte des zones agricoles</h3>
+            <div id="gis-map">
+                <div id="public-leaflet-map" class="public-map-frame" role="img" aria-label="Carte interactive des zones agricoles d'Algerie"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section stats">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-number" data-value="2500">0</span>
+                <span class="stat-label lang-text" data-i18n="stat_supported_farms" data-ar="مزارع مدعومة" data-fr="Fermes soutenues">Fermes
+                    soutenues</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" data-value="40">0</span>
+                <span class="stat-label lang-text" data-i18n="stat_water_saved" data-ar="توفير المياه" data-fr="Eau économisée">Eau économisée</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" data-value="65">0</span>
+                <span class="stat-label lang-text" data-i18n="stat_yield" data-ar="زيادة الإنتاج"
+                    data-fr="Augmentation du rendement">Augmentation du rendement</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" data-value="2026">0</span>
+                <span class="stat-label lang-text" data-i18n="stat_since" data-ar="منذ" data-fr="depuis">depuis</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="section testimonials">
+        <h2 class="section-title lang-text" data-i18n="testimonials_title" data-ar="شهادات المزارعين" data-fr="Témoignages des agriculteurs">
+            Témoignages</h2>
+        <p class="section-subtitle lang-text" data-i18n="testimonials_subtitle" data-ar="قصص نجاح من جميع أنحاء الجزائر"
+            data-fr="Histoires de succès de toute l'Algérie">Histoires de succès</p>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <div class="quote-mark">"</div>
+                <p class="testimonial-text lang-text"
+                    data-ar="نظام إدارة المياه الجديد غير مزرعتي. لقد قللنا استخدام المياه بنسبة 35٪."
+                    data-fr="Le nouveau système de gestion de l'eau a transformé ma ferme. Réduction de 35% d'eau.">
+                    Le nouveau système de gestion de l'eau a transformé ma ferme.
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar"><i class="fas fa-user"></i></div>
+                    <div class="author-info">
+                        <h4 class="lang-text" data-ar="أحمد بن علي" data-fr="Ahmed Benali">Ahmed Benali</h4>
+                        <p class="lang-text" data-ar="مزارع قمح، سطيف" data-fr="Cultivateur de blé, Sétif">Cultivateur
+                            de blé, Sétif</p>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote-mark">"</div>
+                <p class="testimonial-text lang-text"
+                    data-ar="منصة الإحصاءات الزراعية ساعدتني على زيادة الإنتاج بنسبة 40%."
+                    data-fr="La plateforme de statistiques a augmenté mon rendement de 40%.">
+                    La plateforme de statistiques a augmenté mon rendement de 40%.
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar"><i class="fas fa-user"></i></div>
+                    <div class="author-info">
+                        <h4 class="lang-text" data-ar="كريم مزيان" data-fr="Karim Meziane">Karim Meziane</h4>
+                        <p class="lang-text" data-ar="مزارع خضروات، تيزي وزو"
+                            data-fr="Cultivateur de légumes, Tizi Ouzou">Cultivateur de légumes, Tizi Ouzou</p>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="quote-mark">"</div>
+                <p class="testimonial-text lang-text" data-ar="بفضل الدعم، انتقلت إلى الزراعة العضوية بنجاح."
+                    data-fr="Grâce au soutien, j'ai réussi à passer à l'agriculture biologique.">
+                    Grâce au soutien, j'ai réussi à passer à l'agriculture biologique.
+                </p>
+                <div class="testimonial-author">
+                    <div class="author-avatar"><i class="fas fa-user"></i></div>
+                    <div class="author-info">
+                        <h4 class="lang-text" data-ar="فاطمة العربي" data-fr="Fatima Larbi">Fatima Larbi</h4>
+                        <p class="lang-text" data-ar="مزارعة عضوية، البليدة" data-fr="Agricultrice bio, Blida">
+                            Agricultrice bio, Blida</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section contact" id="contact">
+        <h2 class="section-title lang-text" data-i18n="contact_title" data-ar="اتصل بنا" data-fr="Contactez-nous">Contactez-nous</h2>
+        <p class="section-subtitle lang-text" data-i18n="contact_subtitle" data-ar="نحن هنا لمساعدتك" data-fr="Nous sommes là pour vous aider">Nous
+            sommes là pour vous aider</p>
+        <div class="contact-container">
+            <div class="contact-info">
+                <h3 class="lang-text" data-i18n="contact_info_title" data-ar="معلومات الاتصال" data-fr="Informations de contact">Informations</h3>
+                <p class="lang-text" data-ar="وزارة الفلاحة والتنمية الريفية، الجزائر العاصمة"
+                    data-fr="Ministère de l'Agriculture, Alger">
+                    Ministère de l'Agriculture, Alger
+                </p>
+                <a href="/cdn-cgi/l/email-protection#0e6d61607a6f6d7a4e6f697c676d7b622a636b722a607e"
+                    class="contact-detail">
+                    <span class="contact-icon"><i class="fas fa-envelope"></i></span>
+                    <span><span class="__cf_email__"
+                            data-cfemail="3b5854554f5a584f7b5a5c49525584f5a584f7b5a5c49525e48514e52535c4f155c544d155f41">[email&#160;protected]</span></span>
+                </a>
+                <a href="tel:+21321345678" class="contact-detail">
+                    <span class="contact-icon"><i class="fas fa-phone-alt"></i></span>
+                    <span>+213 (0)21 34 56 78</span>
+                </a>
+                <a href="#" class="contact-detail">
+                    <span class="contact-icon"><i class="fas fa-map-marker-alt"></i></span>
+                    <span>12 Rue des Oliviers, Alger</span>
+                </a>
+            </div>
+            <div class="contact-form">
+                <form id="contactForm">
+                    <div class="form-group">
+                        <input type="text" id="name" required>
+                        <label for="name" class="lang-text" data-i18n="contact_name" data-ar="الاسم الكامل" data-fr="Nom complet">Nom
+                            complet</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="email" id="email" required>
+                        <label for="email" class="lang-text" data-i18n="email" data-ar="البريد الإلكتروني" data-fr="Email">Email</label>
+                    </div>
+                    <div class="form-group">
+                        <textarea id="message" rows="4" required></textarea>
+                        <label for="message" class="lang-text" data-i18n="contact_message" data-ar="الرسالة" data-fr="Message">Message</label>
+                    </div>
+                    <button type="submit" class="submit-btn lang-text" data-i18n="contact_submit" data-ar="إرسال"
+                        data-fr="Envoyer">Envoyer</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    </main>
+
+    <footer role="contentinfo">
+        <div class="footer-content">
+            <div class="footer-logo">green<span class="brand-accent">ish</span></div>
+            <div class="footer-links">
+                <a href="#home" class="lang-text" data-ar="الرئيسية" data-fr="Accueil">Accueil</a>
+                <a href="#services" class="lang-text" data-i18n="nav_services" data-ar="الخدمات" data-fr="Services">Services</a>
+                <a href="#dashboard" class="lang-text" data-i18n="nav_sig" data-ar="الخريطة" data-fr="Carte">Carte</a>
+                <a href="#contact" class="lang-text" data-i18n="nav_contact" data-ar="اتصال" data-fr="Contact">Contact</a>
+            </div>
+            <div class="social-links">
+                <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                <a href="#" aria-label="Twitter"><i class="fab fa-twitter" aria-hidden="true"></i></a>
+                <a href="#" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
+                <a href="#" aria-label="YouTube"><i class="fab fa-youtube" aria-hidden="true"></i></a>
+            </div>
+            <p class="lang-text" data-ar="© 2026 وزارة الفلاحة. جميع الحقوق محفوظة."
+                data-fr="© 2026 Ministère de l'Agriculture. Tous droits réservés.">
+                © 2026 Ministère de l'Agriculture. Tous droits réservés.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Chatbot -->
+    <div class="chatbot-fab">
+        <div class="chatbot-bubble" id="chatBubble">
+            <span class="lang-text" data-i18n="need_help" data-ar="هل تحتاج مساعدة؟" data-fr="Besoin d'aide ?">Besoin d'aide ?</span>
+        </div>
+        <button class="chatbot-toggle" id="chatToggle" type="button" onclick="toggleChat()" aria-controls="chatWindow" aria-expanded="false" aria-label="Ouvrir l'assistant">
+            <i class="fas fa-comment-dots" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <div class="chatbot-window" id="chatWindow" role="dialog" aria-modal="false" aria-label="Assistant agricole">
+        <div class="chat-header">
+            <div class="chat-avatar"><i class="fas fa-leaf"></i></div>
+            <div class="chat-header-info">
+                <h4 class="lang-text" data-i18n="assistant_agri" data-ar="مساعد وزارة الفلاحة" data-fr="Assistant Agricole">Assistant Agricole</h4>
+                <p class="lang-text" data-i18n="online" data-ar="متصل الآن" data-fr="En ligne">En ligne</p>
+            </div>
+            <button class="chat-close" type="button" onclick="toggleChat()" aria-label="Fermer l'assistant"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <div class="chat-msg bot">
+                <span class="lang-text" data-ar="مرحباً! كيف يمكنني مساعدتك اليوم؟"
+                    data-fr="Bonjour! Comment puis-je vous aider aujourd'hui?">Bonjour! Comment puis-je vous aider
+                    aujourd'hui?</span>
+            </div>
+        </div>
+        <div class="chat-input-area">
+            <input class="chat-input lang-placeholder" type="text" id="chatInput" aria-label="Votre message" data-placeholder-ar="اكتب رسالتك..."
+                data-placeholder-fr="Écrivez votre message..." placeholder="Écrivez votre message..."
+                onkeydown="if(event.key==='Enter') sendChat()">
+            <button class="chat-send" type="button" onclick="sendChat()" aria-label="Envoyer le message"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+        </div>
+    </div>
+
+    <script src="js/i18n/i18n-fields.js"></script>
+    <script src="js/i18n/i18n-ui.js"></script>
+    <script src="js/i18n/i18n-core.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Apply stored language on load — setLanguage also sets dir/rtl correctly
+            var lang = localStorage.getItem('lang') || 'fr';
+            if (window.I18n && typeof window.I18n.setLanguage === 'function') {
+                window.I18n.setLanguage(lang, { persist: false, apply: true });
+            } else if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(document);
+            }
+        });
+    </script>
+    <script src="js/index.js"> </script>
+</body>
+
+</html>

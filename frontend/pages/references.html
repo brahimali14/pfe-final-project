@@ -1,0 +1,112 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="reference_tables">جداول المراجع</h2>
+        <div class="badge-container">
+            <div class="info-badge">
+                <i class="fas fa-database"></i>
+                <span id="ref-total-label" data-i18n="reference_tables">Tables de Reference</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-grid refs-grid" id="ref-grid"></div>
+    <div id="references-pagination" class="pagination-bar"></div>
+</div>
+
+<script>
+(function () {
+    var modules = window.ReferenceModules || [];
+    var grid = document.getElementById('ref-grid');
+    var totalLabel = document.getElementById('ref-total-label');
+    var pageState = { page: 1, limit: 12, total: modules.length };
+    var countCache = {};
+    var alive = false;
+    var onLanguageChanged = null;
+
+    function renderCards(){
+        var lang = (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+        var start = (pageState.page - 1) * pageState.limit;
+        var visibleModules = modules.slice(start, start + pageState.limit);
+
+        if (totalLabel) {
+            totalLabel.setAttribute('data-ar', modules.length + ' جدول مرجعي');
+            totalLabel.setAttribute('data-fr', modules.length + ' tables');
+            totalLabel.textContent = lang === 'ar' ? (modules.length + ' جدول مرجعي') : (modules.length + ' tables');
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(totalLabel);
+            }
+        }
+
+        if (!grid) return;
+
+        grid.innerHTML = visibleModules.map(function (m) {
+            var cachedCount = Object.prototype.hasOwnProperty.call(countCache, m.key)
+                ? String(countCache[m.key])
+                : '<i class="fas fa-spinner fa-spin"></i>';
+            return '<div class="ref-card" id="ref-' + m.key + '" onclick="window.location.hash=\'reference-crud?module=' + m.key + '\'">'
+                + '<i class="' + m.icon + ' ref-card-icon"></i>'
+                + '<div class="ref-card-title" data-ar="' + m.ar + '" data-fr="' + m.fr + '">' + (lang === 'ar' ? m.ar : m.fr) + '</div>'
+                + '<div id="ref-count-' + m.key + '" class="ref-card-count">'
+                + cachedCount + '</div>'
+                + '</div>';
+        }).join('');
+
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(grid);
+        }
+        renderPagination();
+    }
+
+    function renderPagination() {
+        var container = document.getElementById('references-pagination');
+        if (!container || !window.Crud) return;
+        window.Crud.renderPagination(container, {
+            page: pageState.page,
+            limit: pageState.limit,
+            total: pageState.total,
+            onChange: function (nextPage) {
+                pageState.page = nextPage;
+                renderCards();
+            }
+        });
+    }
+
+    function loadCounts(){
+        modules.forEach(function (m) {
+            Crud.fetchCount(m.endpoint, { auth: false, silent: true }).then(function (count) {
+                if (!alive) return;
+                countCache[m.key] = count;
+                var el = document.getElementById('ref-count-' + m.key);
+                if (!el) return;
+                el.textContent = String(count);
+            }).catch(function () {
+                if (!alive) return;
+                countCache[m.key] = '!';
+                var el = document.getElementById('ref-count-' + m.key);
+                if (el) {
+                    el.textContent = '!';
+                    el.style.color = '#d66';
+                }
+            });
+        });
+    }
+
+    window.PageMount = function(){
+        alive = true;
+        onLanguageChanged = function () {
+            renderCards();
+        };
+        window.addEventListener('app:language-changed', onLanguageChanged);
+        renderCards();
+        loadCounts();
+    };
+
+    window.PageUnmount = function(){
+        alive = false;
+        if (onLanguageChanged) {
+            window.removeEventListener('app:language-changed', onLanguageChanged);
+            onLanguageChanged = null;
+        }
+    };
+})();
+</script>

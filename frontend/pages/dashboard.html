@@ -1,0 +1,141 @@
+<div class="content dashboard-page">
+    <div class="page-header">
+        <h2 data-i18n="dashboard_title">لوحة القيادة — الإحصاء الفلاحي الوطني 2026</h2>
+        <div class="badge-container">
+            <div class="info-badge"><i class="fas fa-calendar"></i> 2025 — 2026</div>
+            <div class="info-badge">
+                <i class="fas fa-map-marker-alt"></i>
+                <span data-i18n="algeria_58">الجزائر — 58 ولاية</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-content">
+                <div class="stat-label" data-i18n="exploitants">المستغلون</div>
+                <div class="stat-value" id="kpi-exploitants"><i class="fas fa-spinner fa-spin"></i></div>
+                <div class="stat-trend">
+                    <span data-i18n="total_exploitants">إجمالي المستغلين المسجلين</span>
+                </div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-tractor"></i></div>
+            <div class="stat-content">
+                <div class="stat-label" data-i18n="exploitations">المستغلات</div>
+                <div class="stat-value" id="kpi-exploitations"><i class="fas fa-spinner fa-spin"></i></div>
+                <div class="stat-trend">
+                    <span data-i18n="total_exploitations">إجمالي المستغلات المسجلة</span>
+                </div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+            <div class="stat-content">
+                <div class="stat-label" data-i18n="recensements">التعدادات</div>
+                <div class="stat-value" id="kpi-recensements"><i class="fas fa-spinner fa-spin"></i></div>
+                <div class="stat-trend">
+                    <span data-i18n="total_recensements">إجمالي التعدادات المسجلة</span>
+                </div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-calendar-check"></i></div>
+            <div class="stat-content">
+                <div class="stat-label" data-i18n="campagnes">الحملات</div>
+                <div class="stat-value" id="kpi-campagnes"><i class="fas fa-spinner fa-spin"></i></div>
+                <div class="stat-trend">
+                    <span data-i18n="recensement_campaigns">حملات الإحصاء المسجلة</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="dashboard-section">
+        <h3 class="section-heading">
+            <span data-i18n="quick_access">الوصول السريع</span>
+        </h3>
+        <div class="quick-links-grid">
+            <button class="quick-link-card" onclick="navigate('campaigns-manager')">
+                <i class="fas fa-calendar-alt quick-link-icon"></i>
+                <span class="quick-link-label" data-i18n="campagnes">الحملات</span>
+            </button>
+            <button class="quick-link-card" onclick="navigate('exploitants')">
+                <i class="fas fa-users quick-link-icon"></i>
+                <span class="quick-link-label" data-i18n="exploitants">المستغلون</span>
+            </button>
+            <button class="quick-link-card" onclick="navigate('exploitations')">
+                <i class="fas fa-tractor quick-link-icon"></i>
+                <span class="quick-link-label" data-i18n="exploitations">المستغلات</span>
+            </button>
+            <button class="quick-link-card" onclick="navigate('sig-map')">
+                <i class="fas fa-map-marked-alt quick-link-icon"></i>
+                <span class="quick-link-label" data-i18n="nav_sig">خريطة SIG</span>
+            </button>
+        </div>
+    </section>
+</div>
+
+<script>
+(function () {
+    let alive = false;
+
+    async function countSafe(path) {
+        try {
+            if (window.Crud && typeof window.Crud.fetchCount === 'function') {
+                return await window.Crud.fetchCount(path, { silent: true });
+            }
+
+            // Fallback: load one page and infer count when possible.
+            const data = await window.Api.request(path + (path.includes('?') ? '&' : '?') + 'skip=0&limit=1', {
+                method: 'GET',
+                silent: true
+            });
+
+            if (data && typeof data.total === 'number') return data.total;
+            if (data && typeof data.count === 'number') return data.count;
+            if (data && typeof data.total_count === 'number') return data.total_count;
+            if (Array.isArray(data)) return data.length;
+            if (Array.isArray(data && data.items)) return data.items.length;
+            return 0;
+        } catch {
+            return null;
+        }
+    }
+
+    async function loadDashboardKPIs() {
+        const set = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+        try {
+            const [exps, expls, recs, camps] = await Promise.allSettled([
+                countSafe('/exploitations/'),
+                countSafe('/exploitants/'),
+                countSafe('/recensements/'),
+                countSafe('/campaigns/'),
+            ]);
+            if (!alive) return;
+            set('kpi-exploitations', exps.status === 'fulfilled' && exps.value != null ? exps.value : '—');
+            set('kpi-exploitants', expls.status === 'fulfilled' && expls.value != null ? expls.value : '—');
+            set('kpi-recensements', recs.status === 'fulfilled' && recs.value != null ? recs.value : '—');
+            set('kpi-campagnes', camps.status === 'fulfilled' && camps.value != null ? camps.value : '—');
+        } catch {
+            if (!alive) return;
+            ['kpi-exploitations', 'kpi-exploitants', 'kpi-recensements', 'kpi-campagnes']
+                .forEach(id => set(id, '—'));
+        }
+    }
+
+    window.PageMount = function () {
+        alive = true;
+        loadDashboardKPIs();
+    };
+
+    window.PageUnmount = function () {
+        alive = false;
+    };
+})();
+</script>

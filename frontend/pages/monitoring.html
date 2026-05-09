@@ -1,0 +1,37 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="monitoring">Monitoring</h2>
+        <p class="page-subtitle" data-i18n="monitoring_subtitle">Supervision opérationnelle et traçabilité système</p>
+    </div>
+
+    <div class="table-shell" style="padding:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;">
+            <div style="border:1px solid var(--glass-border, rgba(0,0,0,0.1));border-radius:10px;padding:16px;background:var(--glass-bg, rgba(255,255,255,.85));">
+                <h3 style="margin:0 0 8px;" data-i18n="audit_logs">Journal des opérations</h3>
+                <p style="margin:0 0 12px;color:#6b7280;" data-i18n="audit_logs_description">Consulter l'historique immuable des mutations système</p>
+                <button class="app-btn app-btn-primary" onclick="window.location.hash='audit-logs'">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span data-i18n="open_audit_logs">Ouvrir le journal</span>
+                </button>
+            </div>
+
+            <div style="border:1px solid var(--glass-border, rgba(0,0,0,0.1));border-radius:10px;padding:16px;background:var(--glass-bg, rgba(255,255,255,.85));">
+                <h3 style="margin:0 0 8px;" data-i18n="anomaly_detection">Détection des anomalies</h3>
+                <p style="margin:0 0 12px;color:#6b7280;" data-i18n="anomaly_detection_description">Suivi de la cohérence métier et alertes automatiques</p>
+                <button class="app-btn app-btn-muted" onclick="window.location.hash='anomaly-detection'">
+                    <i class="fas fa-wave-square"></i>
+                    <span data-i18n="open_anomaly_detection">Ouvrir</span>
+                </button>
+            </div>
+
+            <div style="border:1px solid var(--glass-border, rgba(0,0,0,0.1));border-radius:10px;padding:16px;background:var(--glass-bg, rgba(255,255,255,.85));">
+                <h3 style="margin:0 0 8px;" data-i18n="login_monitoring">Suivi des connexions</h3>
+                <p style="margin:0 0 12px;color:#6b7280;" data-i18n="login_monitoring_description">Analyse des tentatives de connexion et activités suspectes</p>
+                <button class="app-btn app-btn-muted" onclick="window.location.hash='login-monitoring'">
+                    <i class="fas fa-user-shield"></i>
+                    <span data-i18n="open_login_monitoring">Ouvrir</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

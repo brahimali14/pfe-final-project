@@ -1,0 +1,63 @@
+# ==============================================================================
+# RECENSEMENT AGRICOLE PLATFORM — ROOT .gitignore
+# ==============================================================================
+
+# ── Secrets & Environment ─────────────────────────────────────────────────────
+backend/.env
+backend/.env.local
+backend/.env.production
+*.env
+*.env.local
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# ── Backups (runtime volume — never commit) ───────────────────────────────────
+backups/
+*.sql.gz
+*.sql.bak
+
+# ── Dev & temporary files (not for production) ────────────────────────────────
+dev files/
+captures/
+docs/
+check_syntax.js
+check_syntax.py
+run_check.bat
+setup-dirs.js
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── SSL certificates (generated locally, use secrets manager in production) ───
+ssl/dev/
+ssl/prod/
+*.pem
+*.key
+*.crt
+
+# ── IDE & OS ──────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Docker runtime ────────────────────────────────────────────────────────────
+.dockerignore
+
+# ── Node (if any tooling is added) ────────────────────────────────────────────
+node_modules/
+npm-debug.log*

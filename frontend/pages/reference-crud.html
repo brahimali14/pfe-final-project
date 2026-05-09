@@ -1,0 +1,396 @@
+<div class="content">
+    <div class="page-header">
+        <h2><span id="ref-title" data-i18n="reference">مرجع</span></h2>
+        <div class="page-actions">
+            <button class="app-btn app-btn-muted" onclick="window.location.hash='references'">
+                <i class="fas fa-arrow-left"></i>
+                <span data-i18n="back">رجوع</span>
+            </button>
+            <button class="app-btn app-btn-primary" onclick="openCreateRefItem()">
+                <i class="fas fa-plus"></i>
+                <span data-i18n="add">إضافة</span>
+            </button>
+            <button class="app-btn app-btn-muted" onclick="loadReferenceModuleRows()">
+                <i class="fas fa-rotate-right"></i>
+                <span data-i18n="refresh">تحديث</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="table-toolbar">
+        <input id="ref-search" type="text" class="app-input search-input" data-i18n-placeholder="search" oninput="renderReferenceRows()">
+    </div>
+
+    <div class="table-shell">
+        <table class="data-table">
+            <thead id="ref-thead"></thead>
+            <tbody id="ref-tbody">
+                <tr><td class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="ref-pagination" class="pagination-bar"></div>
+</div>
+
+<div id="ref-crud-modal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header-row">
+            <h3 id="ref-modal-title" class="modal-title" data-i18n="reference">CRUD</h3>
+            <button class="modal-close-btn" onclick="closeRefCrudModal()">&times;</button>
+        </div>
+        <form id="ref-crud-form" onsubmit="submitRefCrud(event)">
+            <input type="hidden" id="ref-item-id">
+            <div class="form-field">
+                <label data-i18n="json_payload">JSON payload</label>
+                <textarea id="ref-json" class="app-input" style="min-height:260px;font-family:Consolas,monospace" required></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="app-btn app-btn-muted" onclick="closeRefCrudModal()" data-i18n="cancel">إلغاء</button>
+                <button type="submit" class="app-btn app-btn-primary" data-i18n="save">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var escapeHtml = (window.CrudTable && typeof window.CrudTable.escapeHtml === 'function')
+        ? window.CrudTable.escapeHtml
+        : function (value) { return String(value == null ? '' : value); };
+    var state = {
+        module: null,
+        rows: [],
+        filtered: [],
+        idField: 'id',
+        mode: 'create',
+        deleteBusy: false,
+        page: 1,
+        limit: 50,
+        total: 0
+    };
+    var alive = false;
+    var onLanguageChanged = null;
+
+    function getModuleFromHash() {
+        var query = (window.location.hash.split('?')[1] || '');
+        var moduleKey = new URLSearchParams(query).get('module');
+        var all = window.ReferenceModules || [];
+        return all.find(function (m) { return m.key === moduleKey; }) || null;
+    }
+
+    function inferIdField(row) {
+        if (!row || typeof row !== 'object') return 'id';
+        if (Object.prototype.hasOwnProperty.call(row, 'id')) return 'id';
+        var keys = Object.keys(row);
+        var bySuffix = keys.find(function (k) { return /_id$/.test(k); });
+        return bySuffix || keys[0] || 'id';
+    }
+
+    function getDisplayColumns(rows) {
+        if (!rows.length) return [];
+        var keys = Object.keys(rows[0]).filter(function (k) {
+            return k !== 'geom' && k !== state.idField;
+        });
+        return keys.slice(0, 8);
+    }
+
+    function toColumnLabel(key) {
+        if (!key) return '';
+        if (key === 'nom_ar') return 'Nom arabe';
+        if (key === 'nom_fr') return 'Nom français';
+        if (key === 'code') return 'Code';
+
+        if (/_id$/.test(key)) {
+            var rel = key.replace(/_id$/, '');
+            return rel.charAt(0).toUpperCase() + rel.slice(1);
+        }
+
+        var label = key
+            .replace(/_/g, ' ')
+            .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        label = label.replace(/\bAr\b/g, 'Arabe').replace(/\bFr\b/g, 'Francais');
+        return label;
+    }
+
+    function isAuditField(key) {
+        return key === state.idField
+            || key === 'geom'
+            || key === 'created_at'
+            || key === 'updated_at'
+            || key === 'created_by'
+            || key === 'owner_user_id';
+    }
+
+    function sanitizePayload(obj) {
+        var clean = {};
+        Object.keys(obj || {}).forEach(function (k) {
+            if (isAuditField(k)) return;
+            var v = obj[k];
+            if (Array.isArray(v)) return;
+            if (v && typeof v === 'object') return;
+            clean[k] = v;
+        });
+        return clean;
+    }
+
+    function pickRelationLabel(obj) {
+        if (!obj || typeof obj !== 'object') return '';
+        var lang = getCurrentLang();
+        if (lang === 'ar') {
+            return obj.nom_ar || obj.nom_fr || obj.name || obj.libelle || obj.code || obj.id || '';
+        }
+        return obj.nom_fr || obj.nom_ar || obj.name || obj.libelle || obj.code || obj.id || '';
+    }
+
+    function formatCellValue(row, key) {
+        var value = row[key];
+        if (value === null || value === undefined) return '-';
+        if (typeof value === 'object') {
+            var label = pickRelationLabel(value);
+            return label ? String(label) : '[objet]';
+        }
+
+        if (/_id$/.test(key)) {
+            var relationKey = key.replace(/_id$/, '');
+            var relationObj = row[relationKey];
+            var relationLabel = pickRelationLabel(relationObj);
+            if (relationLabel) {
+                return relationLabel + ' (#' + String(value) + ')';
+            }
+        }
+        return String(value);
+    }
+
+    function buildItemPath(id) {
+        return state.module.endpoint + encodeURIComponent(String(id));
+    }
+
+    function getCurrentLang() {
+        return (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+    }
+
+    function getModuleLabel() {
+        return !state.module ? (window.t ? window.t('reference') : 'Reference') : (getCurrentLang() === 'ar' ? state.module.ar : state.module.fr);
+    }
+
+    function setTitle() {
+        var titleEl = document.getElementById('ref-title');
+        if (!titleEl) return;
+        titleEl.setAttribute('data-ar', state.module ? state.module.ar : 'مرجع');
+        titleEl.setAttribute('data-fr', state.module ? state.module.fr : 'Reference');
+        titleEl.textContent = getModuleLabel();
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(titleEl);
+        }
+    }
+
+    async function loadRows() {
+        if (!alive) return;
+        var tbody = document.getElementById('ref-tbody');
+        if (!tbody || !state.module) return;
+        tbody.innerHTML = '<tr><td class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>';
+        var result = await Crud.loadPage(state.module.endpoint, {
+            page: state.page,
+            limit: state.limit,
+            silent: true
+        });
+        if (!alive) return;
+        state.rows = result.rows || [];
+        state.total = result.total || 0;
+        if (!Array.isArray(state.rows)) state.rows = [];
+        state.idField = inferIdField(state.rows[0]);
+        renderTable();
+        renderPagination();
+    }
+
+    function applyFilter() {
+        var q = (document.getElementById('ref-search').value || '').trim().toLowerCase();
+        if (!q) return state.rows.slice();
+        return state.rows.filter(function (row) {
+            return JSON.stringify(row).toLowerCase().indexOf(q) >= 0;
+        });
+    }
+
+    function renderTable() {
+        var thead = document.getElementById('ref-thead');
+        var tbody = document.getElementById('ref-tbody');
+        if (!thead || !tbody) return;
+
+        state.filtered = applyFilter();
+        var cols = getDisplayColumns(state.filtered.length ? state.filtered : state.rows);
+
+        thead.innerHTML = '<tr>' + cols.map(function (c) {
+            return '<th class="text-center">' + escapeHtml(toColumnLabel(c)) + '</th>';
+        }).join('') + '<th class="text-center">' + (window.t ? window.t('actions') : 'actions') + '</th></tr>';
+
+        if (!state.filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="' + (cols.length + 1) + '" class="table-state-cell">' + (window.t ? window.t('no_data') : 'no_data') + '</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = state.filtered.map(function (row, idx) {
+            var cells = cols.map(function (c) {
+                return '<td class="text-center">' + escapeHtml(formatCellValue(row, c)) + '</td>';
+            }).join('');
+
+            return '<tr>' + cells +
+                '<td class="text-center">' +
+                '<button class="app-btn app-btn-muted" onclick="openEditRefItem(' + idx + ')"><i class="fas fa-pen"></i></button> ' +
+                '<button class="app-btn app-btn-muted" onclick="deleteRefItem(' + idx + ')"><i class="fas fa-trash"></i></button>' +
+                '</td></tr>';
+        }).join('');
+    }
+
+    function renderPagination() {
+        var container = document.getElementById('ref-pagination');
+        if (!container || !window.Crud) return;
+        window.Crud.renderPagination(container, {
+            page: state.page,
+            limit: state.limit,
+            total: state.total,
+            onChange: function (nextPage) {
+                state.page = nextPage;
+                loadRows();
+            }
+        });
+    }
+
+    function buildCreateTemplate() {
+        var row = state.rows[0] || {};
+        var template = sanitizePayload(row);
+        Object.keys(template).forEach(function (k) {
+            if (typeof template[k] === 'string') {
+                template[k] = '';
+            }
+        });
+        if (!Object.keys(template).length) template = { nom_ar: '', nom_fr: '' };
+        return template;
+    }
+
+    window.openCreateRefItem = function () {
+        state.mode = 'create';
+        document.getElementById('ref-item-id').value = '';
+        document.getElementById('ref-modal-title').textContent = (window.t ? window.t('add') : 'Ajouter') + ' - ' + getModuleLabel();
+        document.getElementById('ref-json').value = JSON.stringify(buildCreateTemplate(), null, 2);
+        document.getElementById('ref-crud-modal').style.display = 'block';
+    };
+
+    window.openEditRefItem = function (filteredIndex) {
+        var row = state.filtered[filteredIndex];
+        if (!row) return;
+        var payload = sanitizePayload(row);
+        state.mode = 'edit';
+        document.getElementById('ref-item-id').value = row[state.idField];
+        document.getElementById('ref-modal-title').textContent = (window.t ? window.t('edit') : 'Modifier') + ' - ' + getModuleLabel();
+        document.getElementById('ref-json').value = JSON.stringify(payload, null, 2);
+        document.getElementById('ref-crud-modal').style.display = 'block';
+    };
+
+    window.closeRefCrudModal = function () {
+        document.getElementById('ref-crud-modal').style.display = 'none';
+    };
+
+    window.submitRefCrud = async function (event) {
+        event.preventDefault();
+        var raw = document.getElementById('ref-json').value;
+        var id = document.getElementById('ref-item-id').value;
+        var payload;
+
+        try {
+            payload = JSON.parse(raw);
+        } catch {
+            if (window.UI && typeof window.UI.showError === 'function') {
+                window.UI.showError(window.t ? window.t('invalid_json') : 'invalid_json');
+            }
+            return;
+        }
+
+        payload = sanitizePayload(payload);
+
+        try {
+            if (state.mode === 'create') {
+                await Crud.submitForm(state.module.endpoint, payload, 'POST');
+                if (window.UI && typeof window.UI.showSuccess === 'function') window.UI.showSuccess(window.t ? window.t('item_created') : 'item_created');
+            } else {
+                await Crud.submitForm(state.module.endpoint, payload, 'PUT', { id: id });
+                if (window.UI && typeof window.UI.showSuccess === 'function') window.UI.showSuccess(window.t ? window.t('item_updated') : 'item_updated');
+            }
+            closeRefCrudModal();
+            await loadRows();
+        } catch (err) {
+            // handled globally by Api.request
+        }
+    };
+
+    window.deleteRefItem = async function (filteredIndex) {
+        if (state.deleteBusy) return;
+        var row = state.filtered[filteredIndex];
+        if (!row) return;
+        var id = row[state.idField];
+        if (!confirm(window.t ? window.t('confirm_delete') : 'confirm_delete')) return;
+        state.deleteBusy = true;
+        try {
+            await Crud.deleteItem(state.module.endpoint, id);
+            if (window.UI && typeof window.UI.showSuccess === 'function') window.UI.showSuccess(window.t ? window.t('item_deleted') : 'item_deleted');
+            await loadRows();
+        } catch (err) {
+            // If backend already deleted the row but auth refresh failed afterward,
+            // verify existence publicly and treat as success when item is gone.
+            try {
+                await Api.request(buildItemPath(id), { method: 'GET', auth: false, silent: true });
+            } catch (probeErr) {
+                if (probeErr && probeErr.status === 404) {
+                    if (window.UI && typeof window.UI.showSuccess === 'function') window.UI.showSuccess(window.t ? window.t('item_deleted') : 'item_deleted');
+                    await loadRows();
+                }
+            }
+        } finally {
+            state.deleteBusy = false;
+        }
+    };
+
+    window.renderReferenceRows = function () {
+        renderTable();
+    };
+
+    window.loadReferenceModuleRows = function () {
+        loadRows();
+    };
+
+    window.PageMount = function () {
+        alive = true;
+        state.module = getModuleFromHash();
+        onLanguageChanged = function () {
+            setTitle();
+            renderTable();
+            renderPagination();
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(document.querySelector('.content'));
+                window.I18n.applyTranslations(document.getElementById('ref-crud-modal'));
+            }
+        };
+        window.addEventListener('app:language-changed', onLanguageChanged);
+        if (!state.module) {
+            var tbody = document.getElementById('ref-tbody');
+            if (tbody) tbody.innerHTML = '<tr><td class="table-state-cell">' + (window.t ? window.t('invalid_reference_module') : 'invalid_reference_module') + '</td></tr>';
+            return;
+        }
+        setTitle();
+        loadRows();
+    };
+
+    window.PageUnmount = function () {
+        alive = false;
+        if (onLanguageChanged) {
+            window.removeEventListener('app:language-changed', onLanguageChanged);
+            onLanguageChanged = null;
+        }
+        state.rows = [];
+        state.filtered = [];
+        state.deleteBusy = false;
+        state.total = 0;
+        var modal = document.getElementById('ref-crud-modal');
+        if (modal) modal.style.display = 'none';
+    };
+})();
+</script>

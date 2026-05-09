@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accès restreint — Territoire non assigné</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/libs/fontawesome/css/all.min.css">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #1a4731 0%, #2d7a50 50%, #1a4731 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1a2e1f;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 48px 40px;
+            max-width: 460px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,.25);
+        }
+
+        .icon-wrap {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #fff4e6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            border: 3px solid #f59e0b;
+        }
+
+        .icon-wrap i {
+            font-size: 2rem;
+            color: #d97706;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1a2e1f;
+            margin-bottom: 12px;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: #4b5563;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #e5e7eb;
+            margin: 24px 0;
+        }
+
+        .ar-block {
+            direction: rtl;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .ar-block h1 { font-size: 1.3rem; }
+
+        .btn-logout {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 28px;
+            padding: 10px 24px;
+            background: #1a4731;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background .2s;
+        }
+
+        .btn-logout:hover { background: #2d7a50; }
+
+        .user-info {
+            margin-top: 20px;
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .user-info strong { color: #374151; }
+    </style>
+</head>
+<body>
+    <div class="card">
+
+        <!-- French block -->
+        <div class="fr-block">
+            <div class="icon-wrap">
+                <i class="fas fa-map-marker-alt"></i>
+            </div>
+            <h1>Territoire non assigné</h1>
+            <p>
+                Votre compte n'a pas de territoire assigné.
+                Vous ne pouvez pas accéder à l'application.
+            </p>
+            <p>
+                Veuillez contacter un administrateur pour obtenir
+                l'accès à votre zone de travail.
+            </p>
+        </div>
+
+        <hr class="divider">
+
+        <!-- Arabic block -->
+        <div class="ar-block">
+            <h1>لم يتم تحديد منطقة عمل</h1>
+            <p>لم يتم تعيين منطقة عمل لحسابك. لا يمكنك الوصول إلى التطبيق.</p>
+            <p>يرجى التواصل مع المسؤول للحصول على صلاحية الوصول.</p>
+        </div>
+
+        <div id="user-info-block" class="user-info" style="display:none;">
+            <span id="user-info-text"></span>
+        </div>
+
+        <button class="btn-logout" onclick="doLogout()">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Déconnexion / تسجيل الخروج</span>
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            var TOKENS_KEY = 'agri_tokens';
+            var USER_KEY = 'agri_user';
+
+            function clearSession() {
+                localStorage.removeItem(TOKENS_KEY);
+                localStorage.removeItem(USER_KEY);
+                localStorage.removeItem(USER_KEY + '_time');
+            }
+
+            // Show user name if available
+            try {
+                var cached = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+                if (cached && cached.prenom_fr) {
+                    var name = [cached.prenom_fr, cached.nom_fr].filter(Boolean).join(' ');
+                    var block = document.getElementById('user-info-block');
+                    var text = document.getElementById('user-info-text');
+                    if (block && text) {
+                        text.innerHTML = '<strong>' + name + '</strong>';
+                        block.style.display = 'block';
+                    }
+                }
+            } catch (_) {}
+
+            window.doLogout = function () {
+                var base = (window.APP_CONFIG && window.APP_CONFIG.apiBase) ||
+                           (window.location.origin + '/api');
+                var btn = document.querySelector('.btn-logout');
+                if (btn) btn.disabled = true;
+
+                fetch(base + '/auth/logout', {
+                    method: 'POST',
+                    credentials: 'include',
+                }).finally(function () {
+                    clearSession();
+                    window.location.href = 'login.html';
+                });
+            };
+        })();
+    </script>
+</body>
+</html>

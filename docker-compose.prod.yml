@@ -1,0 +1,86 @@
+# docker-compose.prod.yml — Production overrides
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    restart: always
+    environment:
+      APP_ENV: production
+    volumes:
+      - backups:/backups        # persistent backup storage in production
+    # B-2: In production, backend is NOT exposed to host — all traffic via nginx proxy
+    ports: []
+    # H-3: Prod health check (longer start_period for production image)
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  db:
+    restart: always
+    ports: []             # do not expose DB port publicly
+
+  redis:
+    restart: always
+    ports: []             # do not expose Redis port publicly
+
+  frontend:
+    restart: always
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # B-2: Production real SSL certificates
+      # Place your CA-signed cert at ssl/prod/cert.pem and key at ssl/prod/key.pem
+      # Optional: place ssl/prod/chain.pem and enable ssl_stapling in nginx.conf
+      - ./ssl/prod:/etc/nginx/ssl:ro
+    # H-3: Frontend health check
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # A-5: Automated daily backup — runs pg_dump at 02:00 UTC every day.
+  # Uses the same postgres image so pg_dump is always available and
+  # the version matches the database server.
+  # ---------------------------------------------------------------------------
+  backup-cron:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env file}
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGDATABASE: recensement_agricole
+    volumes:
+      - backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    # Runs pg_dump daily at 02:00 UTC; retains last 30 backups.
+    command: >
+      sh -c "
+        while true; do
+          NEXT=$$(date -d 'tomorrow 02:00' +%s 2>/dev/null || date -j -f '%H:%M' '02:00' -v+1d +%s);
+          NOW=$$(date +%s);
+          SLEEP=$$((NEXT - NOW));
+          [ $$SLEEP -lt 0 ] && SLEEP=0;
+          sleep $$SLEEP;
+          FNAME=/backups/backup_$$(date +%Y%m%d_%H%M).sql.gz;
+          pg_dump -h $$PGHOST -p $$PGPORT -U $$PGUSER -d $$PGDATABASE --no-password --clean --if-exists --no-owner --no-acl | gzip > $$FNAME && echo \"[backup-cron] Created $$FNAME\";
+          ls -t /backups/backup_*.sql.gz 2>/dev/null | tail -n +31 | xargs -r rm -f;
+        done
+      "
+
+volumes:
+  backups:

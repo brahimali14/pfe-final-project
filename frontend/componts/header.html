@@ -1,0 +1,29 @@
+<header role="banner">
+    <a class="logo app-logo" href="#dashboard" onclick="navigate('dashboard')" aria-label="Aller au tableau de bord">
+        <div class="logo-wrap">
+            <div class="logo-text">Green<span class="brand-accent">Ish</span></div>
+            <div class="logo-subtitle" data-i18n="portal_subtitle">البوابة الفلاحية الوطنية</div>
+        </div>
+    </a>
+    <div class="header-actions" role="group" aria-label="Actions utilisateur">
+        <button class="user-badge" role="status" aria-live="polite" aria-label="Session utilisateur">
+            <div class="user-avatar">
+                <i class="fas fa-user" aria-hidden="true"></i>
+            </div>
+            <div class="user-details">
+                <div class="user-name" id="userName">...</div>
+                <div class="user-role" id="displayRole">...</div>
+            </div>
+        </button>
+        <button id="profile-btn" type="button" class="header-control-btn" onclick="navigate('profile')" title="Profil utilisateur / الملف الشخصي" aria-label="Ouvrir le profil utilisateur" data-i18n="profile">
+            <i class="fas fa-user-circle" aria-hidden="true"></i>
+        </button>
+        <button id="master-lang-toggle" type="button" class="header-control-btn" onclick="toggleLanguage()" title="Changer langue / تغيير اللغة" aria-label="Changer la langue" data-i18n="language_toggle">
+            <i class="fas fa-globe" aria-hidden="true"></i>
+        </button>
+        <button id="logout-btn" type="button" class="header-control-btn header-control-btn-danger" onclick="doLogout()" title="Déconnexion" aria-label="Se deconnecter">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
+            <span data-i18n="logout">خروج</span>
+        </button>
+    </div>
+</header>

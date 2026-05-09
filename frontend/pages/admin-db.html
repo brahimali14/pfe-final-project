@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="db_management_title">Gestion de la Base de Données</title>
+</head>
+<body>
+<div id="admin-db-container" class="page-container">
+
+    <!-- Page header -->
+    <div class="page-header">
+        <h1 data-i18n="db_management_title">Gestion de la Base de Données</h1>
+        <p class="page-subtitle" data-i18n="db_management_subtitle">
+            Sauvegarde, restauration et surveillance de la base de données — Administrateurs uniquement
+        </p>
+    </div>
+
+    <!-- ================================================================
+         SECTION 1 — Database Status
+         ================================================================ -->
+    <section class="db-section" id="db-status-section">
+        <div class="section-header">
+            <h2><i class="fas fa-database"></i> <span data-i18n="db_status_title">État de la base de données</span></h2>
+            <button class="app-btn app-btn-muted btn-sm" onclick="AdminDB.refreshStatus()">
+                <i class="fas fa-sync-alt" id="refresh-status-icon"></i>
+                <span data-i18n="refresh">Actualiser</span>
+            </button>
+        </div>
+        <div id="db-status-grid" class="db-stat-grid">
+            <div class="db-stat-card db-stat-skeleton" id="stat-size">
+                <i class="fas fa-hdd db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-size-val">—</div>
+                <div class="db-stat-label" data-i18n="db_stat_size">Taille</div>
+            </div>
+            <div class="db-stat-card db-stat-skeleton" id="stat-tables">
+                <i class="fas fa-table db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-tables-val">—</div>
+                <div class="db-stat-label" data-i18n="db_stat_tables">Tables</div>
+            </div>
+            <div class="db-stat-card db-stat-skeleton" id="stat-exploitants">
+                <i class="fas fa-users db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-exploitants-val">—</div>
+                <div class="db-stat-label" data-i18n="exploitants">Exploitants</div>
+            </div>
+            <div class="db-stat-card db-stat-skeleton" id="stat-exploitations">
+                <i class="fas fa-tractor db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-exploitations-val">—</div>
+                <div class="db-stat-label" data-i18n="exploitations">Exploitations</div>
+            </div>
+            <div class="db-stat-card db-stat-skeleton" id="stat-recensements">
+                <i class="fas fa-file-alt db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-recensements-val">—</div>
+                <div class="db-stat-label" data-i18n="recensements">Recensements</div>
+            </div>
+            <div class="db-stat-card db-stat-skeleton" id="stat-connections">
+                <i class="fas fa-plug db-stat-icon"></i>
+                <div class="db-stat-value" id="stat-connections-val">—</div>
+                <div class="db-stat-label" data-i18n="db_stat_connections">Connexions actives</div>
+            </div>
+        </div>
+        <div id="db-version-bar" class="db-version-bar" style="display:none;"></div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 2 — Backup Management
+         ================================================================ -->
+    <section class="db-section" id="db-backup-section">
+        <div class="section-header">
+            <h2><i class="fas fa-archive"></i> <span data-i18n="db_backup_title">Sauvegardes</span></h2>
+            <button class="app-btn app-btn-primary" onclick="AdminDB.createBackup()" id="create-backup-btn">
+                <i class="fas fa-plus-circle"></i>
+                <span data-i18n="db_create_backup">Créer une sauvegarde</span>
+            </button>
+        </div>
+
+        <div id="backup-list-container">
+            <div class="spinner-inline" data-i18n="loading">Chargement...</div>
+        </div>
+    </section>
+
+    <!-- ================================================================
+         SECTION 3 — Restore from Upload
+         ================================================================ -->
+    <section class="db-section" id="db-restore-section">
+        <div class="section-header">
+            <h2><i class="fas fa-upload"></i> <span data-i18n="db_restore_upload_title">Restaurer depuis un fichier</span></h2>
+        </div>
+        <div class="db-restore-upload-card">
+            <p class="text-muted" data-i18n="db_restore_upload_hint">
+                Sélectionnez un fichier .sql.gz à restaurer. Une confirmation sera demandée avant l'exécution.
+            </p>
+            <div class="restore-upload-row">
+                <input type="file" id="restore-file-input" accept=".sql.gz,.gz" class="app-input" style="flex:1;">
+                <button class="app-btn app-btn-danger" onclick="AdminDB.initiateRestore()" id="restore-upload-btn">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span data-i18n="db_restore_btn">Restaurer</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- ================================================================
+     CONFIRM RESTORE MODAL
+     ================================================================ -->
+<div id="restore-confirm-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:480px;">
+        <div class="modal-header-row">
+            <h2 class="modal-title" style="color:var(--danger,#d92d20);">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span data-i18n="db_restore_confirm_title">Confirmer la restauration</span>
+            </h2>
+            <button class="btn-close" onclick="AdminDB.closeRestoreModal()">&times;</button>
+        </div>
+        <div class="restore-warning-box">
+            <i class="fas fa-exclamation-triangle" style="color:#d92d20;font-size:1.4rem;"></i>
+            <p data-i18n="db_restore_warning">
+                <strong>ATTENTION :</strong> Cette opération va écraser intégralement la base de données actuelle.
+                Toutes les données non sauvegardées seront perdues définitivement.
+            </p>
+        </div>
+        <p id="restore-confirm-filename" style="font-size:0.9rem;color:var(--text-muted);margin:12px 0;"></p>
+        <div class="form-actions" style="margin-top:16px;">
+            <button class="app-btn app-btn-danger" id="restore-confirm-btn" onclick="AdminDB.executeRestore()">
+                <i class="fas fa-database"></i>
+                <span data-i18n="db_restore_confirm_btn">Oui, restaurer maintenant</span>
+            </button>
+            <button class="app-btn app-btn-muted" onclick="AdminDB.closeRestoreModal()" data-i18n="cancel">Annuler</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================================
+     STYLES
+     ================================================================ -->
+<style>
+.page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin: 4px 0 0;
+}
+
+.db-section {
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border-color, #eaecf0);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.section-header h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary, #1d2939);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.db-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
+}
+
+.db-stat-card {
+    background: var(--bg-subtle, #f9fafb);
+    border: 1px solid var(--border-color, #eaecf0);
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+    transition: border-color 0.2s;
+}
+
+.db-stat-card:hover { border-color: #1570ef; }
+
+.db-stat-card.db-stat-skeleton .db-stat-value {
+    opacity: 0.35;
+}
+
+.db-stat-icon {
+    font-size: 1.4rem;
+    color: #1570ef;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.db-stat-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--text-primary, #1d2939);
+    line-height: 1.2;
+}
+
+.db-stat-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.db-version-bar {
+    margin-top: 12px;
+    padding: 6px 12px;
+    background: #f0f4ff;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: #3b5bdb;
+    font-family: monospace;
+    word-break: break-all;
+}
+
+.db-backup-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.db-backup-table th {
+    text-align: start;
+    padding: 8px 10px;
+    font-weight: 600;
+    color: var(--text-secondary, #667085);
+    border-bottom: 2px solid var(--border-color, #eaecf0);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.db-backup-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-color, #eaecf0);
+    vertical-align: middle;
+}
+
+.db-backup-table tr:last-child td { border-bottom: none; }
+.db-backup-table tr:hover td { background: var(--bg-subtle, #f9fafb); }
+
+.backup-actions { display: flex; gap: 6px; }
+
+.db-restore-upload-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.restore-upload-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.restore-warning-box {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: #fff2f0;
+    border: 1px solid #ffa39e;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.restore-warning-box p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #5c0011;
+}
+
+.btn-sm { font-size: 0.82rem; padding: 5px 10px; }
+
+.backup-in-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #1570ef;
+    font-size: 0.88rem;
+}
+
+@media (max-width: 600px) {
+    .db-stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .restore-upload-row { flex-direction: column; }
+    .restore-upload-row input { width: 100%; }
+}
+</style>
+
+<!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    var _pendingRestoreFile = null;
+    var _pendingRestoreFilename = null;
+
+    function tx(key, fallback) {
+        return (window.t && window.t(key)) || fallback || key;
+    }
+
+    function fmtBytes(bytes) {
+        if (!bytes || bytes < 0) return '0 B';
+        var units = ['B', 'KB', 'MB', 'GB'];
+        var i = 0;
+        var v = Number(bytes);
+        while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+        return v.toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+    }
+
+    function fmtDate(iso) {
+        if (!iso) return '—';
+        try {
+            var d = new Date(iso);
+            var lang = (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+            return d.toLocaleString(lang === 'ar' ? 'ar-DZ' : 'fr-DZ', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            });
+        } catch (_) { return iso; }
+    }
+
+    function showNotif(type, msg) {
+        if (window.UI && typeof window.UI.showNotification === 'function') {
+            window.UI.showNotification({ type: type, message: msg });
+        } else if (window.showNotification) {
+            window.showNotification({ type: type, message: msg });
+        } else {
+            console.log('[AdminDB]', type, msg);
+        }
+    }
+
+    // ----- Status -------------------------------------------------------
+
+    async function refreshStatus() {
+        var icon = document.getElementById('refresh-status-icon');
+        if (icon) { icon.classList.add('fa-spin'); }
+
+        try {
+            var s = await Api.request('/admin/db/status', { method: 'GET' });
+            document.getElementById('stat-size-val').textContent       = s.db_size || '—';
+            document.getElementById('stat-tables-val').textContent     = s.table_count ?? '—';
+            document.getElementById('stat-exploitants-val').textContent = (s.exploitants_count ?? '—').toLocaleString();
+            document.getElementById('stat-exploitations-val').textContent = (s.exploitations_count ?? '—').toLocaleString();
+            document.getElementById('stat-recensements-val').textContent  = (s.recensements_count ?? '—').toLocaleString();
+            document.getElementById('stat-connections-val').textContent   = s.active_connections ?? '—';
+
+            // Remove skeleton class
+            document.querySelectorAll('.db-stat-skeleton').forEach(function (el) {
+                el.classList.remove('db-stat-skeleton');
+            });
+
+            var vbar = document.getElementById('db-version-bar');
+            if (vbar && s.pg_version) {
+                vbar.textContent = s.pg_version;
+                vbar.style.display = '';
+            }
+        } catch (err) {
+            showNotif('error', tx('db_status_error', 'Erreur lors du chargement du statut DB'));
+        } finally {
+            if (icon) { icon.classList.remove('fa-spin'); }
+        }
+    }
+
+    // ----- Backup List --------------------------------------------------
+
+    async function loadBackups() {
+        var container = document.getElementById('backup-list-container');
+        if (!container) return;
+        container.innerHTML = '<div class="spinner-inline">' + tx('loading', 'Chargement...') + '</div>';
+
+        try {
+            var backups = await Api.request('/admin/db/backups', { method: 'GET' });
+
+            if (!backups || !backups.length) {
+                container.innerHTML = '<div class="table-state-cell">' + tx('db_no_backups', 'Aucune sauvegarde disponible') + '</div>';
+                return;
+            }
+
+            var html = '<table class="db-backup-table"><thead><tr>'
+                + '<th>' + tx('db_backup_filename', 'Fichier') + '</th>'
+                + '<th>' + tx('db_backup_size', 'Taille') + '</th>'
+                + '<th>' + tx('db_backup_date', 'Date') + '</th>'
+                + '<th>' + tx('actions', 'Actions') + '</th>'
+                + '</tr></thead><tbody>';
+
+            backups.forEach(function (b) {
+                var fname = escHtml(b.filename);
+                html += '<tr>'
+                    + '<td><code style="font-size:0.82rem;">' + fname + '</code></td>'
+                    + '<td>' + fmtBytes(b.size_bytes) + '</td>'
+                    + '<td>' + fmtDate(b.created_at) + '</td>'
+                    + '<td><div class="backup-actions">'
+                    + '<button class="app-btn app-btn-muted btn-sm" onclick="AdminDB.downloadBackup(' + JSON.stringify(b.filename) + ')" title="' + tx('download', 'Télécharger') + '">'
+                    + '<i class="fas fa-download"></i></button>'
+                    + '<button class="app-btn app-btn-muted btn-sm" onclick="AdminDB.restoreFromBackup(' + JSON.stringify(b.filename) + ')" title="' + tx('db_restore_btn', 'Restaurer') + '">'
+                    + '<i class="fas fa-undo-alt"></i></button>'
+                    + '<button class="app-btn app-btn-danger btn-sm" onclick="AdminDB.deleteBackup(' + JSON.stringify(b.filename) + ')" title="' + tx('delete', 'Supprimer') + '">'
+                    + '<i class="fas fa-trash"></i></button>'
+                    + '</div></td>'
+                    + '</tr>';
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        } catch (err) {
+            container.innerHTML = '<div class="app-state app-state-error">' + tx('error_label', 'Erreur') + '</div>';
+        }
+    }
+
+    // ----- Create Backup ------------------------------------------------
+
+    async function createBackup() {
+        var btn = document.getElementById('create-backup-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>' + tx('db_backup_in_progress', 'Sauvegarde en cours...') + '</span>';
+        }
+        try {
+            var result = await Api.request('/admin/db/backup', { method: 'POST' });
+            showNotif('success', tx('db_backup_created', 'Sauvegarde créée') + ' : ' + result.filename);
+            loadBackups();
+        } catch (err) {
+            showNotif('error', tx('db_backup_error', 'Erreur lors de la création de la sauvegarde') + (err.message ? ': ' + err.message : ''));
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plus-circle"></i> <span>' + tx('db_create_backup', 'Créer une sauvegarde') + '</span>';
+            }
+        }
+    }
+
+    // ----- Download Backup ----------------------------------------------
+
+    function downloadBackup(filename) {
+        var token = Api.getToken ? Api.getToken() : null;
+        var url = '/api/admin/db/backups/' + encodeURIComponent(filename);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    // ----- Delete Backup ------------------------------------------------
+
+    async function deleteBackup(filename) {
+        var msg = tx('db_backup_delete_confirm', 'Supprimer cette sauvegarde ?') + '\n\n' + filename;
+        if (!confirm(msg)) return;
+
+        try {
+            await Api.request('/admin/db/backups/' + encodeURIComponent(filename), { method: 'DELETE' });
+            showNotif('success', tx('db_backup_deleted', 'Sauvegarde supprimée'));
+            loadBackups();
+        } catch (err) {
+            showNotif('error', tx('error_label', 'Erreur') + ': ' + (err.message || filename));
+        }
+    }
+
+    // ----- Restore from backup list -------------------------------------
+
+    async function restoreFromBackup(filename) {
+        // We fetch the file content then show the modal
+        try {
+            var url = '/api/admin/db/backups/' + encodeURIComponent(filename);
+            var token = (Api.getToken ? Api.getToken() : null) || localStorage.getItem('token') || '';
+            var headers = {};
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            var resp = await fetch(url, { headers: headers });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            var blob = await resp.blob();
+            _pendingRestoreFile = new File([blob], filename, { type: 'application/gzip' });
+            _pendingRestoreFilename = filename;
+            openRestoreModal(filename);
+        } catch (err) {
+            showNotif('error', tx('error_label', 'Erreur') + ': ' + err.message);
+        }
+    }
+
+    // ----- Restore from upload ------------------------------------------
+
+    function initiateRestore() {
+        var input = document.getElementById('restore-file-input');
+        if (!input || !input.files || !input.files.length) {
+            showNotif('error', tx('db_restore_no_file', 'Veuillez sélectionner un fichier .sql.gz'));
+            return;
+        }
+        var file = input.files[0];
+        _pendingRestoreFile = file;
+        _pendingRestoreFilename = file.name;
+        openRestoreModal(file.name);
+    }
+
+    function openRestoreModal(filename) {
+        var modal = document.getElementById('restore-confirm-modal');
+        var label = document.getElementById('restore-confirm-filename');
+        if (label) {
+            label.textContent = tx('db_restore_file_label', 'Fichier') + ' : ' + filename;
+        }
+        if (modal) modal.style.display = '';
+    }
+
+    function closeRestoreModal() {
+        var modal = document.getElementById('restore-confirm-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function executeRestore() {
+        if (!_pendingRestoreFile) {
+            showNotif('error', tx('db_restore_no_file', 'Aucun fichier sélectionné'));
+            return;
+        }
+
+        var btn = document.getElementById('restore-confirm-btn');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + tx('db_restore_in_progress', 'Restauration en cours...'); }
+
+        try {
+            var formData = new FormData();
+            formData.append('confirmed', 'true');
+            formData.append('file', _pendingRestoreFile, _pendingRestoreFilename || 'restore.sql.gz');
+
+            var token = (Api.getToken ? Api.getToken() : null) || localStorage.getItem('token') || '';
+            var headers = {};
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+
+            var resp = await fetch('/api/admin/db/restore', {
+                method: 'POST',
+                headers: headers,
+                body: formData,
+            });
+
+            if (!resp.ok) {
+                var err = await resp.json().catch(function () { return { message: 'Erreur inconnue' }; });
+                throw new Error(err.message || ('HTTP ' + resp.status));
+            }
+
+            closeRestoreModal();
+            _pendingRestoreFile = null;
+            _pendingRestoreFilename = null;
+            showNotif('success', tx('db_restored', 'Base de données restaurée avec succès'));
+            refreshStatus();
+            loadBackups();
+        } catch (err) {
+            showNotif('error', tx('db_restore_error', 'Erreur lors de la restauration') + ': ' + err.message);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-database"></i> ' + tx('db_restore_confirm_btn', 'Oui, restaurer maintenant');
+            }
+        }
+    }
+
+    // ----- HTML escape --------------------------------------------------
+
+    function escHtml(v) {
+        return String(v == null ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // ----- Public API ---------------------------------------------------
+
+    window.AdminDB = {
+        refreshStatus: refreshStatus,
+        loadBackups: loadBackups,
+        createBackup: createBackup,
+        downloadBackup: downloadBackup,
+        deleteBackup: deleteBackup,
+        restoreFromBackup: restoreFromBackup,
+        initiateRestore: initiateRestore,
+        openRestoreModal: openRestoreModal,
+        closeRestoreModal: closeRestoreModal,
+        executeRestore: executeRestore,
+    };
+
+    // ----- PageMount / PageUnmount (SPA lifecycle) ----------------------
+
+    window.PageMount = function () {
+        refreshStatus();
+        loadBackups();
+        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+            window.I18n.applyTranslations(document.getElementById('admin-db-container'));
+        }
+    };
+
+    window.PageUnmount = function () {
+        _pendingRestoreFile = null;
+        _pendingRestoreFilename = null;
+    };
+
+})();
+</script>
+</body>
+</html>

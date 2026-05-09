@@ -1,0 +1,363 @@
+<div id="census-wizard-container" class="content wizard-container">
+    <div class="wizard-headline">
+        <div>
+            <h2 data-i18n="wizard_title">Wizard Recensement</h2>
+            <p id="wizard-breadcrumb" class="wizard-breadcrumb" data-i18n="wizard_new_dossier">Nouveau dossier</p>
+        </div>
+        <button class="btn-close-wizard" type="button" onclick="window.CensusWizardCore && window.CensusWizardCore.close()" data-i18n-title="wizard_close" title="Fermer">&times;</button>
+    </div>
+
+    <div class="wizard-progress-wrap">
+        <div class="progress-track">
+            <div id="wizard-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="wizard-step-counter" class="step-counter"></div>
+    </div>
+
+    <div id="wizard-section-status" class="wizard-status-list"></div>
+
+    <div class="wizard-body">
+        <h3 id="wizard-step-title" class="wizard-step-title"></h3>
+        <div id="wizard-step-body"></div>
+    </div>
+
+    <div class="wizard-nav">
+        <div class="wizard-nav-left">
+            <button id="btn-prev" type="button" class="app-btn app-btn-muted" onclick="window.CensusWizardCore && window.CensusWizardCore.prev()" data-i18n="pagination_previous">Precedent</button>
+            <button id="btn-next" type="button" class="app-btn app-btn-primary" onclick="window.CensusWizardCore && window.CensusWizardCore.next()" data-i18n="pagination_next">Suivant</button>
+        </div>
+        <div class="wizard-nav-right">
+            <button type="button" class="app-btn app-btn-muted" onclick="window.CensusWizardCore && window.CensusWizardCore.saveDraft()" data-i18n="wizard_save_draft">Enregistrer brouillon</button>
+            <button id="btn-submit" type="button" class="app-btn app-btn-primary" onclick="window.CensusWizardCore && window.CensusWizardCore.submit()" data-i18n="wizard_submit">Soumettre</button>
+            <button class="app-btn app-btn-muted" type="button" onclick="window.CensusWizardCore && window.CensusWizardCore.quit()" data-i18n-title="wizard_quit" title="Quitter" data-i18n="quit">Quitter</button>
+        </div>
+    </div>
+
+    <div class="autosave-indicator">
+        <span id="autosave-status" data-i18n="wizard_autosave_waiting">En attente...</span>
+    </div>
+</div>
+
+<style>
+    .wizard-container {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .wizard-headline {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+    }
+
+    .wizard-headline h2 {
+        margin: 0;
+        color: #1d2939;
+    }
+
+    .wizard-breadcrumb {
+        margin: 6px 0 0;
+        color: #667085;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .btn-close-wizard {
+        background: transparent;
+        border: none;
+        color: #98a2b3;
+        font-size: 28px;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .wizard-progress-wrap {
+        margin-bottom: 14px;
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 6px;
+        background: #eaecf0;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #115d3f, #0f8f5b);
+        transition: width 0.25s ease;
+    }
+
+    .step-counter {
+        margin-top: 8px;
+        color: #667085;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .wizard-status-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .wizard-status-item {
+        border: 1px solid #d0d5dd;
+        border-radius: 10px;
+        background: #fff;
+        color: #344054;
+        padding: 8px 10px;
+        text-align: start;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .wizard-status-symbol {
+        min-width: 16px;
+        display: inline-block;
+    }
+
+    .wizard-status-active {
+        border-color: #1570ef;
+        background: #eff8ff;
+        color: #175cd3;
+    }
+
+    .wizard-status-completed {
+        border-color: #abefc6;
+        background: #ecfdf3;
+        color: #067647;
+    }
+
+    .wizard-status-partial {
+        border-color: #fedf89;
+        background: #fffaeb;
+        color: #b54708;
+    }
+
+    .wizard-status-empty {
+        border-color: #d0d5dd;
+        background: #fcfcfd;
+        color: #667085;
+    }
+
+    .wizard-body {
+        min-height: 320px;
+        border: 1px solid #eaecf0;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+        background: #fcfcfd;
+    }
+
+    .wizard-step-title {
+        margin: 0 0 14px;
+        color: #1d2939;
+        font-size: 18px;
+    }
+
+    .wizard-filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+    }
+
+    .wizard-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .wizard-nav-left {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .wizard-nav-right {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .wizard-actions-inline {
+        display: flex;
+        gap: 8px;
+    }
+
+    .autosave-indicator {
+        margin-top: 10px;
+        color: #667085;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: end;
+    }
+
+    [dir="rtl"] .wizard-nav {
+        flex-direction: row-reverse;
+    }
+
+    [dir="rtl"] .wizard-nav-left {
+        flex-direction: row-reverse;
+    }
+
+    [dir="rtl"] .wizard-nav-right {
+        flex-direction: row-reverse;
+    }
+
+    [dir="rtl"] .wizard-actions-inline {
+        flex-direction: row-reverse;
+    }
+
+    .info-box {
+        background: #f8fafc;
+        border: 1px solid #d0d5dd;
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 8px;
+    }
+
+    .info-item {
+        color: #344054;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .summary-box {
+        background: #fff;
+        border: 1px solid #eaecf0;
+        border-radius: 10px;
+        padding: 12px;
+    }
+
+    .summary-section {
+        margin-bottom: 12px;
+    }
+
+    .summary-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: #475467;
+        padding: 4px 0;
+        border-bottom: 1px dashed #eaecf0;
+    }
+
+    @media (max-width: 768px) {
+        .wizard-container {
+            padding: 14px;
+        }
+
+        .wizard-nav {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .wizard-nav-left {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .wizard-nav-right {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .wizard-actions-inline {
+            width: 100%;
+            justify-content: space-between;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .wizard-container {
+            padding: 12px;
+        }
+
+        .wizard-headline {
+            align-items: center;
+        }
+
+        .wizard-status-list {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .wizard-body {
+            min-height: auto;
+            padding: 12px;
+        }
+
+        .wizard-actions-inline {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<script src="js/wizard/wizard-crud-utils.js"></script>
+<script src="js/wizard/wizard-core.js"></script>
+<script src="js/wizard/wizard-identification.js"></script>
+<script src="js/wizard/wizard-superficie.js"></script>
+<script src="js/wizard/wizard-cultures.js"></script>
+<script src="js/wizard/wizard-elevage.js"></script>
+<script src="js/wizard/wizard-equipements.js"></script>
+<script src="js/wizard/wizard-eau.js"></script>
+<script src="js/wizard/wizard-financement.js"></script>
+<script src="js/wizard/wizard-assurances.js"></script>
+<script src="js/wizard/wizard-environnement.js"></script>
+<script src="js/recensement-report.js"></script>
+<script src="js/wizard/wizard-validation.js"></script>
+
+<script>
+window.PageMount = function () {
+    var maxAttempts = 20;
+    var delayMs = 50;
+    var attempts = 0;
+
+    window.__wizardLanguageChangedHandler = function () {
+        if (window.CensusWizardCore && typeof window.CensusWizardCore.refreshLanguage === "function") {
+            window.CensusWizardCore.refreshLanguage();
+        }
+    };
+    window.addEventListener('app:language-changed', window.__wizardLanguageChangedHandler);
+
+    function startWhenReady() {
+        if (window.CensusWizardCore && typeof window.CensusWizardCore.init === "function") {
+            window.CensusWizardCore.init();
+            return;
+        }
+        attempts += 1;
+        if (attempts >= maxAttempts) {
+            console.error("[census-wizard] CensusWizardCore not loaded in time");
+            return;
+        }
+        setTimeout(startWhenReady, delayMs);
+    }
+
+    startWhenReady();
+};
+
+window.PageUnmount = function () {
+    if (window.__wizardLanguageChangedHandler) {
+        window.removeEventListener('app:language-changed', window.__wizardLanguageChangedHandler);
+        window.__wizardLanguageChangedHandler = null;
+    }
+    if (window.CensusWizardCore && typeof window.CensusWizardCore.close === "function") {
+        // Avoid navigating away when router unmounts; just clear autosave timers by direct state touch.
+        var timer = window.CensusWizardCore.state && window.CensusWizardCore.state.autoSaveTimer;
+        if (timer) {
+            clearInterval(timer);
+            window.CensusWizardCore.state.autoSaveTimer = null;
+        }
+    }
+};
+</script>

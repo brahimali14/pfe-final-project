@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title_public">Ministère de l'Agriculture | Recensement Agricole National</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="assets/libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/index_v2.css">
+
+    <script>
+        // Minimal bootstrap: config only, no DOM manipulation
+        window.APP_CONFIG = window.APP_CONFIG || {};
+        if (!window.APP_CONFIG.apiBase) {
+            var hostname = window.location.hostname;
+            var isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '';
+            var apiHostname = hostname === '' ? 'localhost' : hostname;
+            window.APP_CONFIG.apiBase = window.location.origin + '/api';
+        }
+    </script>
+</head>
+
+<body>
+
+    <!-- Skip Navigation Link -->
+    <a href="#main-content" class="skip-link" tabindex="1">Passer au contenu principal</a>
+
+    <!-- Institutional Header Banner -->
+    <header role="banner">
+        <div class="header-shell">
+            <div class="header-main">
+                <div class="header-institution">
+                    <div class="ministry-mark" aria-hidden="true">
+                        <span class="ministry-mark-ring"></span>
+                        <i class="fas fa-landmark"></i>
+                    </div>
+                    <div class="institution-identity">
+                        <div class="ministry-label">
+                            <span class="lang-text" data-i18n="ministry_label" data-ar="وزارة الفلاحة" data-fr="Ministère de l'Agriculture">
+                                Ministère de l'Agriculture
+                            </span>
+                        </div>
+                        <div class="platform-title">
+                            <span class="lang-text" data-i18n="platform_title" data-ar="التعداد الفلاحي الوطني" data-fr="Recensement Agricole National">
+                                Recensement Agricole National
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <nav role="navigation" aria-label="Main navigation">
+                    <ul class="nav-list">
+                        <li><a href="#about" class="lang-text" data-i18n="nav_about" data-ar="حول" data-fr="À propos">À propos</a></li>
+                        <li><a href="#capabilities" class="lang-text" data-i18n="nav_capabilities" data-ar="الإمكانيات" data-fr="Capacités">Capacités</a></li>
+                        <li><a href="#transparency" class="lang-text" data-i18n="nav_transparency" data-ar="الشفافية" data-fr="Transparence">Transparence</a></li>
+                        <li><a href="#partners" class="lang-text" data-i18n="nav_partners" data-ar="الشركاء" data-fr="Partenaires">Partenaires</a></li>
+                    </ul>
+                </nav>
+
+                <div class="header-actions">
+                    <button id="lang-toggle-v2" class="lang-toggle" aria-label="Basculer la langue">
+                        <i class="fas fa-globe"></i>
+                        <span data-i18n="language_toggle">AR / FR</span>
+                    </button>
+                    <a href="login.html" class="header-login-btn" id="header-login-btn-v2">
+                        <i class="fas fa-user"></i>
+                        <span class="lang-text" data-i18n="login" data-ar="تسجيل الدخول" data-fr="Connexion">Connexion</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" role="main" tabindex="-1">
+
+        <!-- Hero Section -->
+        <section class="hero-section" id="hero">
+            <div class="hero-overlay"></div>
+            <div class="hero-content hero-layout">
+                <div class="hero-copy">
+                    <p class="hero-kicker">
+                        <span class="lang-text" data-i18n="platform_title" data-ar="التعداد الفلاحي الوطني" data-fr="Recensement Agricole National">
+                            Recensement Agricole National
+                        </span>
+                    </p>
+                    <h1 class="hero-title">
+                        <span class="lang-text" data-i18n="hero_census_title" data-ar="إحصاء وطني للقطاع الفلاحي" data-fr="Recensement national du secteur agricole">
+                            Recensement national du secteur agricole
+                        </span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        <span class="lang-text" data-i18n="hero_census_subtitle" data-ar="منصة موثوقة لجمع إحصائيات فلاحية شاملة وقابلة للتحليل"
+                            data-fr="Plateforme fiable pour collecter des statistiques agricoles complètes et analytiques">
+                            Plateforme fiable pour collecter des statistiques agricoles complètes et analytiques
+                        </span>
+                    </p>
+                    <div class="hero-cta-group">
+                        <a href="login.html" class="btn-primary btn-large" id="primary-cta-v2">
+                            <i class="fas fa-sign-in-alt"></i>
+                            <span class="lang-text" data-i18n="cta_access_platform" data-ar="الوصول للمنصة" data-fr="Accéder à la plateforme">Accéder à la plateforme</span>
+                        </a>
+                        <a href="#transparency" class="btn-secondary btn-large">
+                            <i class="fas fa-book"></i>
+                            <span class="lang-text" data-i18n="cta_learn_more" data-ar="معرفة المزيد" data-fr="En savoir plus">En savoir plus</span>
+                        </a>
+                    </div>
+                </div>
+
+                <figure class="hero-visual-card">
+                    <img src="assets/images/hero-poster.jpg" alt="Vue agricole représentative du recensement national" class="hero-visual-image">
+                    <figcaption class="hero-visual-caption lang-text" data-i18n="hero_visual_caption" data-ar="صورة تمثيلية للفضاء الفلاحي الوطني" data-fr="Vue représentative de l'espace agricole national">
+                        Vue représentative de l'espace agricole national
+                    </figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <!-- About Census Mission -->
+        <section class="section section-about" id="about">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_census_mission" data-ar="مهمة التعداد الفلاحي" data-fr="Mission du Recensement Agricole">
+                        Mission du Recensement Agricole
+                    </span>
+                </h2>
+                <p class="section-description">
+                    <span class="lang-text" data-i18n="census_mission_desc" data-ar="تجميع بيانات شاملة عن الاستغلاليات الفلاحية في الجزائر لدعم السياسات الزراعية والتنمية الريفية المستدامة"
+                        data-fr="Collecter des données complètes sur les exploitations agricoles en Algérie pour soutenir les politiques agricoles et la développement rural durable">
+                        Collecter des données complètes sur les exploitations agricoles en Algérie pour soutenir les politiques agricoles et le développement rural durable
+                    </span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Why This Census Matters -->
+        <section class="section section-importance" id="importance">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_why_census" data-ar="لماذا هذا التعداد مهم" data-fr="Pourquoi ce recensement est stratégique">
+                        Pourquoi ce recensement est stratégique
+                    </span>
+                </h2>
+                <div class="importance-grid">
+                    <article class="importance-card">
+                        <h3 class="lang-text" data-i18n="importance_policy" data-ar="دعم السياسات" data-fr="Pilotage des politiques">Pilotage des politiques</h3>
+                        <p class="lang-text" data-i18n="importance_policy_desc" data-ar="توفير بيانات دقيقة لصناع السياسات الزراعية" data-fr="Fournir des données précises aux décideurs agricoles">Fournir des données précises aux décideurs agricoles</p>
+                    </article>
+                    <article class="importance-card">
+                        <h3 class="lang-text" data-i18n="importance_development" data-ar="التنمية الريفية" data-fr="Développement rural">Développement rural</h3>
+                        <p class="lang-text" data-i18n="importance_development_desc" data-ar="فهم احتياجات المناطق الزراعية والاستثمار الموجه" data-fr="Comprendre les besoins des zones agricoles pour investir judicieusement">Comprendre les besoins des zones agricoles pour investir judicieusement</p>
+                    </article>
+                    <article class="importance-card">
+                        <h3 class="lang-text" data-i18n="importance_sustainability" data-ar="الاستدامة" data-fr="Durabilité">Durabilité</h3>
+                        <p class="lang-text" data-i18n="importance_sustainability_desc" data-ar="قياس التقدم نحو زراعة مستدامة وحماية البيئة" data-fr="Mesurer les progrès vers une agriculture durable et protéger l'environnement">Mesurer les progrès vers une agriculture durable et protéger l'environnement</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Platform Capabilities -->
+        <section class="section section-capabilities" id="capabilities">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_platform_capabilities" data-ar="إمكانيات المنصة" data-fr="Capacités de la plateforme">
+                        Capacités de la plateforme
+                    </span>
+                </h2>
+                <div class="capabilities-grid">
+                    <article class="capability-card">
+                        <img src="assets/images/crop-management.jpg" alt="Collecte de données agricoles sur le terrain" class="capability-image" loading="lazy" decoding="async">
+                        <div class="capability-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h3 class="lang-text" data-i18n="capability_data_collection" data-ar="جمع البيانات" data-fr="Collecte de données">Collecte de données</h3>
+                        <p class="lang-text" data-i18n="capability_data_collection_desc" data-ar="تطبيق محمول وويب موثوق لجمع بيانات الاستغلاليات" data-fr="Application mobile et web fiable pour collecter les données des exploitations">Application mobile et web fiable pour collecter les données des exploitations</p>
+                    </article>
+                    <article class="capability-card">
+                        <img src="assets/images/crop-image.jpg" alt="Production agricole et indicateurs statistiques" class="capability-image" loading="lazy" decoding="async">
+                        <div class="capability-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h3 class="lang-text" data-i18n="capability_statistics" data-ar="الإحصائيات الزراعية" data-fr="Statistiques agricoles">Statistiques agricoles</h3>
+                        <p class="lang-text" data-i18n="capability_statistics_desc" data-ar="تحليل شامل للبيانات المجمعة وتوليد تقارير إحصائية" data-fr="Analyse complète des données collectées et génération de rapports statistiques">Analyse complète des données collectées et génération de rapports statistiques</p>
+                    </article>
+                    <article class="capability-card">
+                        <img src="assets/images/water-image.jpg" alt="Ressources agricoles et observation territoriale" class="capability-image" loading="lazy" decoding="async">
+                        <div class="capability-icon">
+                            <i class="fas fa-map"></i>
+                        </div>
+                        <h3 class="lang-text" data-i18n="capability_gis" data-ar="نظام المعلومات الجغرافية" data-fr="Système d'Information Géographique">Système d'Information Géographique</h3>
+                        <p class="lang-text" data-i18n="capability_gis_desc" data-ar="خريطة تفاعلية لتصور توزيع الاستغلاليات والموارد الزراعية" data-fr="Carte interactive pour visualiser la distribution des exploitations et des ressources">Carte interactive pour visualiser la distribution des exploitations et des ressources</p>
+                    </article>
+                    <article class="capability-card">
+                        <img src="assets/images/soil-health.jpg" alt="Qualité, sécurité et durabilité des systèmes agricoles" class="capability-image" loading="lazy" decoding="async">
+                        <div class="capability-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h3 class="lang-text" data-i18n="capability_security" data-ar="الأمان والخصوصية" data-fr="Sécurité et confidentialité">Sécurité et confidentialité</h3>
+                        <p class="lang-text" data-i18n="capability_security_desc" data-ar="حماية البيانات الحساسة باستخدام معايير الأمن الدولية" data-fr="Protection des données sensibles en utilisant les normes de sécurité internationales">Protection des données sensibles en utilisant les normes de sécurité internationales</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Statistics Section -->
+        <section class="section section-statistics" id="statistics">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_key_indicators" data-ar="المؤشرات الرئيسية" data-fr="Indicateurs clés">
+                        Indicateurs clés
+                    </span>
+                </h2>
+                <div class="statistics-grid" id="v2-stats-grid">
+                    <div class="stat-card" data-stat="exploitations">
+                        <div class="stat-number" id="stat-exploitations">—</div>
+                        <div class="stat-label lang-text" data-i18n="stat_exploitations" data-ar="استغلاليات" data-fr="Exploitations">Exploitations</div>
+                    </div>
+                    <div class="stat-card" data-stat="exploitants">
+                        <div class="stat-number" id="stat-exploitants">—</div>
+                        <div class="stat-label lang-text" data-i18n="stat_exploitants" data-ar="مستغلون" data-fr="Exploitants">Exploitants</div>
+                    </div>
+                    <div class="stat-card" data-stat="surface">
+                        <div class="stat-number" id="stat-surface">—</div>
+                        <div class="stat-label lang-text" data-i18n="stat_surface_ha" data-ar="هكتار" data-fr="Hectares">Hectares</div>
+                    </div>
+                    <div class="stat-card" data-stat="livestock">
+                        <div class="stat-number" id="stat-livestock">—</div>
+                        <div class="stat-label lang-text" data-i18n="stat_livestock_heads" data-ar="رأس ثروة" data-fr="Têtes de bétail">Têtes de bétail</div>
+                    </div>
+                </div>
+                <div class="stat-loading-notice" id="v2-stat-notice" style="display:none;">
+                    <p class="lang-text" data-i18n="statistics_loading" data-ar="جاري تحميل الإحصائيات..." data-fr="Chargement des statistiques...">Chargement des statistiques...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Transparency & Methodology Section -->
+        <section class="section section-transparency" id="transparency">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_transparency" data-ar="الشفافية والمنهجية" data-fr="Transparence et méthodologie">
+                        Transparence et méthodologie
+                    </span>
+                </h2>
+                <div class="transparency-layout">
+                    <div class="transparency-content">
+                        <h3 class="lang-text" data-i18n="transparency_data_quality" data-ar="جودة البيانات" data-fr="Qualité des données">Qualité des données</h3>
+                        <p class="lang-text" data-i18n="transparency_quality_desc" data-ar="التزام قوي بضمان دقة وموثوقية جميع البيانات المجمعة من خلال التحقق متعدد المستويات"
+                            data-fr="Engagement fort pour assurer l'exactitude et la fiabilité de toutes les données collectées par le biais d'une vérification à plusieurs niveaux">
+                            Engagement fort pour assurer l'exactitude et la fiabilité de toutes les données collectées par le biais d'une vérification à plusieurs niveaux
+                        </p>
+
+                        <h3 class="lang-text" data-i18n="transparency_privacy" data-ar="حماية الخصوصية" data-fr="Protection de la vie privée">Protection de la vie privée</h3>
+                        <p class="lang-text" data-i18n="transparency_privacy_desc" data-ar="جميع البيانات الشخصية محمية وفقاً للقوانين الدولية. لن يتم مشاركة معلومات الأفراد دون موافقتهم"
+                            data-fr="Toutes les données personnelles sont protégées selon les lois internationales. Les informations individuelles ne seront pas partagées sans consentement">
+                            Toutes les données personnelles sont protégées selon les lois internationales. Les informations individuelles ne seront pas partagées sans consentement
+                        </p>
+
+                        <h3 class="lang-text" data-i18n="transparency_methodology" data-ar="المنهجية العلمية" data-fr="Méthodologie scientifique">Méthodologie scientifique</h3>
+                        <p class="lang-text" data-i18n="transparency_methodology_desc" data-ar="يتم تطوير جميع المؤشرات والمعايير بناءً على أفضل الممارسات الدولية والتوصيات الإحصائية"
+                            data-fr="Tous les indicateurs et critères sont développés selon les meilleures pratiques internationales et les recommandations statistiques">
+                            Tous les indicateurs et critères sont développés selon les meilleures pratiques internationales et les recommandations statistiques
+                        </p>
+                    </div>
+
+                    <figure class="transparency-visual">
+                        <img src="assets/images/soil-image.jpg" alt="Illustration agricole pour la section transparence" class="transparency-image" loading="lazy" decoding="async">
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Institutional Partners Section -->
+        <section class="section section-partners" id="partners">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_partners" data-ar="الشركاء المؤسسيون" data-fr="Partenaires institutionnels">
+                        Partenaires institutionnels
+                    </span>
+                </h2>
+                <div class="partners-list">
+                    <article class="partner-item">
+                        <h3 class="lang-text" data-i18n="partner_madr" data-ar="وزارة الفلاحة" data-fr="Ministère de l'Agriculture">
+                            Ministère de l'Agriculture et du Développement Rural
+                        </h3>
+                        <p class="lang-text" data-i18n="partner_madr_role" data-ar="الرعاية والإشراف على التعداد الوطني" data-fr="Pilotage et supervision du recensement national">
+                            Pilotage et supervision du recensement national
+                        </p>
+                    </article>
+                    <article class="partner-item">
+                        <h3 class="lang-text" data-i18n="partner_ons" data-ar="الديوان الوطني للإحصاء" data-fr="Office National des Statistiques">
+                            Office National des Statistiques (ONS)
+                        </h3>
+                        <p class="lang-text" data-i18n="partner_ons_role" data-ar="تحليل وتوزيع الإحصائيات الزراعية" data-fr="Analyse et diffusion des statistiques agricoles">
+                            Analyse et diffusion des statistiques agricoles
+                        </p>
+                    </article>
+                    <article class="partner-item">
+                        <h3 class="lang-text" data-i18n="partner_dpr" data-ar="المديريات الفلاحية الجهوية" data-fr="Directions Régionales de l'Agriculture">
+                            Directions Régionales de l'Agriculture
+                        </h3>
+                        <p class="lang-text" data-i18n="partner_dpr_role" data-ar="تنسيق التنفيذ على المستوى الإقليمي" data-fr="Coordination de la mise en œuvre au niveau régional">
+                            Coordination de la mise en œuvre au niveau régional
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Platform Access Section -->
+        <section class="section section-access" id="access">
+            <div class="section-container">
+                <h2 class="section-heading">
+                    <span class="lang-text" data-i18n="section_platform_access" data-ar="الوصول للمنصة" data-fr="Accès à la plateforme" style="color: white;">
+                        Accès à la plateforme
+                    </span>
+                </h2>
+                <div class="access-content">
+                    <p class="lang-text" data-i18n="access_intro" data-ar="المنصة متاحة لموظفي وزارة الفلاحة والشركاء المعتمدين. للوصول، يرجى تسجيل الدخول باستخدام بيانات اعتمادك المؤسسية"
+                        data-fr="La plateforme est disponible pour le personnel du ministère et les partenaires autorisés. Pour accéder, veuillez vous connecter avec vos identifiants institutionnels">
+                        La plateforme est disponible pour le personnel du ministère et les partenaires autorisés. Pour accéder, veuillez vous connecter avec vos identifiants institutionnels
+                    </p>
+                    <a href="login.html" class="btn-primary btn-large" id="access-cta-v2">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span class="lang-text" data-i18n="cta_access_platform" data-ar="الوصول للمنصة" data-fr="Accéder à la plateforme">Accéder à la plateforme</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Institutional Footer -->
+    <footer role="contentinfo">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4 class="lang-text" data-i18n="footer_about" data-ar="حول" data-fr="À propos">À propos</h4>
+                <p class="lang-text" data-i18n="footer_about_text" data-ar="منصة رسمية للتعداد الفلاحي الوطني في الجزائر" data-fr="Plateforme officielle pour le recensement agricole national en Algérie">
+                    Plateforme officielle pour le recensement agricole national en Algérie
+                </p>
+            </div>
+
+            <div class="footer-section">
+                <h4 class="lang-text" data-i18n="footer_legal" data-ar="قانوني" data-fr="Légal">Légal</h4>
+                <ul>
+                    <li><a href="#" class="lang-text" data-i18n="footer_privacy" data-ar="سياسة الخصوصية" data-fr="Politique de confidentialité">Politique de confidentialité</a></li>
+                    <li><a href="#" class="lang-text" data-i18n="footer_terms" data-ar="شروط الاستخدام" data-fr="Conditions d'utilisation">Conditions d'utilisation</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-section">
+                <h4 class="lang-text" data-i18n="footer_contact" data-ar="اتصال" data-fr="Contact">Contact</h4>
+                <p>
+                    <i class="fas fa-phone"></i>
+                    <a href="tel:+21321345678">+213 (0)21 34 56 78</a>
+                </p>
+                <p>
+                    <i class="fas fa-envelope"></i>
+                    <a href="mailto:contact@agri.dz">contact@agri.dz</a>
+                </p>
+            </div>
+
+            <div class="footer-section">
+                <h4 class="lang-text" data-i18n="footer_system_info" data-ar="معلومات النظام" data-fr="Infos système">Infos système</h4>
+                <p class="footer-version">
+                    <span class="lang-text" data-i18n="footer_version" data-ar="الإصدار:" data-fr="Version:">Version:</span>
+                    <span id="v2-system-version">1.0.0</span>
+                </p>
+                <p class="footer-update">
+                    <span class="lang-text" data-i18n="footer_last_update" data-ar="آخر تحديث:" data-fr="Dernière mise à jour:">Dernière mise à jour:</span>
+                    <span id="v2-last-update">2026-03-24</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p class="lang-text" data-ar="© 2026 وزارة الفلاحة. جميع الحقوق محفوظة." data-fr="© 2026 Ministère de l'Agriculture. Tous droits réservés.">
+                © 2026 Ministère de l'Agriculture. Tous droits réservés.
+            </p>
+        </div>
+    </footer>
+
+    <!-- External Scripts -->
+    <script src="js/i18n/i18n-core.js"></script>
+    <script src="js/i18n/i18n-ui.js"></script>
+    <script src="js/i18n/i18n-fields.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/index_bootstrap_v2.js"></script>
+    <script src="js/index_stats.js"></script>
+
+</body>
+
+</html>

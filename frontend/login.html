@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <!--
+        Production deployment requirements (set at reverse proxy / backend layer):
+        Content-Security-Policy:
+          default-src 'self';
+          script-src 'self';
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com;
+          font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+          img-src 'self' data:;
+          connect-src 'self' https://agri-api.ministere.dz;
+        X-Frame-Options: DENY
+        X-Content-Type-Options: nosniff
+        Referrer-Policy: strict-origin
+        Strict-Transport-Security: max-age=31536000
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title_login">Connexion - Statistiques Agricoles Algeriennes</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/libs/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/main.css">
+    <script>
+        window.APP_CONFIG = window.APP_CONFIG || {};
+        if (!window.APP_CONFIG.apiBase) {
+            var hostname = window.location.hostname;
+            var isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '';
+            var apiHostname = hostname === '' ? 'localhost' : hostname;
+            window.APP_CONFIG.apiBase = window.location.origin + '/api';
+        }
+    </script>
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Passer au contenu principal</a>
+
+    <div class="bg-layer"></div>
+    <div class="floating-particles" id="particles"></div>
+
+    <!-- ═══════════════════════════════════════════
+         HEADER — same structure as index
+         ═══════════════════════════════════════════ -->
+    <header role="banner">
+        <a class="logo" href="index.html" aria-label="Retour a l'accueil">
+            <div class="logo-wrap">
+                <div>green<span>ish</span></div>
+                <div class="logo-subtitle lang-text" data-i18n="portal_subtitle" data-fr="Portail Agricole National" data-ar="البوابة الفلاحية الوطنية">Portail Agricole National</div>
+            </div>
+        </a>
+
+        <nav aria-label="Navigation principale">
+            <ul>
+                <li><a href="index.html#home"     class="lang-text" data-i18n="nav_home" data-ar="الرئيسية"   data-fr="Accueil">Accueil</a></li>
+                <li><a href="index.html#services"  class="lang-text" data-i18n="nav_services" data-ar="الخدمات"    data-fr="Services">Services</a></li>
+                <li><a href="index.html#dashboard" class="lang-text" data-i18n="nav_sig" data-ar="الخريطة"    data-fr="Carte SIG">Carte SIG</a></li>
+                <li><a href="index.html#contact"   class="lang-text" data-i18n="nav_contact" data-ar="اتصل بنا"   data-fr="Contact">Contact</a></li>
+            </ul>
+        </nav>
+
+        <div class="header-actions">
+            <a id="login-btn" href="index.html" aria-label="Retour a l'accueil public">
+                <i class="fas fa-home"></i>
+                <span class="lang-text" data-i18n="nav_home" data-ar="الرئيسية" data-fr="Accueil">Accueil</span>
+            </a>
+            <button id="lang-toggle" type="button" onclick="toggleLanguage()" aria-label="Basculer la langue">
+                <i class="fas fa-globe"></i>
+                <span data-i18n="language_toggle">AR / FR</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════════════════════════════════
+         MAIN
+         ═══════════════════════════════════════════ -->
+    <main id="main-content" class="page-wrapper" tabindex="-1">
+        <div class="login-card">
+
+            <!-- BRAND PANEL -->
+            <div class="brand-panel">
+                <div class="emblem"><i class="fas fa-seedling"></i></div>
+
+                <div>
+                    <div class="republic lang-text"
+                         data-fr="République Algérienne Démocratique et Populaire"
+                         data-ar="الجمهورية الجزائرية الديمقراطية الشعبية">
+                        République Algérienne Démocratique et Populaire
+                    </div>
+                </div>
+
+                <div class="ministry-title">
+                    <i class="fas fa-leaf"></i>
+                    <span class="lang-text"
+                          data-fr="Ministère de l'Agriculture et du Développement Rural"
+                          data-ar="وزارة الفلاحة والتنمية الريفية">
+                        Ministère de l'Agriculture et du Développement Rural
+                    </span>
+                    <div class="ministry-subtitle">
+                        <span class="lang-text"
+                              data-fr="Direction des Statistiques Agricoles"
+                              data-ar="مديرية الإحصاءات الفلاحية">
+                            Direction des Statistiques Agricoles
+                        </span>
+                    </div>
+                </div>
+
+                <div class="survey-badge">
+                    🌾
+                    <span class="lang-text"
+                          data-fr="Recensement Général de l'Agriculture 2026"
+                          data-ar="الإحصاء العام للفلاحة 2025">
+                        Recensement Général de l'Agriculture 2026
+                    </span>
+                </div>
+
+                <div class="brand-quote lang-text"
+                     data-fr="Pour une agriculture algérienne durable et un avenir vert pour nos générations futures."
+                     data-ar="من أجل فلاحة جزائرية مستدامة وغد أخضر لأجيالنا القادمة.">
+                    Pour une agriculture algérienne durable et un avenir vert pour nos générations futures.
+                </div>
+            </div>
+
+            <!-- FORM PANEL -->
+            <div class="form-panel">
+                <div class="form-section active" id="loginSection">
+                    <div class="form-title lang-text"
+                        data-i18n="welcome_back" data-fr="Bon retour !" data-ar="مرحباً بعودتك">Bon retour !</div>
+                    <div class="form-subtitle lang-text"
+                        data-i18n="login_subtitle" data-fr="Entrez vos identifiants pour accéder à la plateforme"
+                         data-ar="أدخل بياناتك للوصول إلى المنصة الفلاحية">
+                        Entrez vos identifiants pour accéder à la plateforme
+                    </div>
+
+                    <form onsubmit="handleLogin(event)" aria-label="Formulaire de connexion">
+                        <div class="input-group">
+                            <label for="login-email">
+                                <i class="fas fa-envelope"></i>
+                                                                <span class="lang-text" data-i18n="email"
+                                      data-fr="E-mail"
+                                      data-ar="البريد الإلكتروني">
+                                    E-mail
+                                </span>
+                            </label>
+                            <input type="email" id="login-email" name="email" autocomplete="email"
+                                class="lang-placeholder" data-i18n-placeholder="email"
+                                   data-placeholder-fr="Entrez votre e-mail"
+                                   data-placeholder-ar="أدخل بريدك الإلكتروني"
+                                   placeholder="Entrez votre e-mail" required>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="loginPassword">
+                                <i class="fas fa-lock"></i>
+                                                                <span class="lang-text" data-i18n="password"
+                                      data-fr="Mot de passe" data-ar="كلمة المرور">
+                                    Mot de passe
+                                </span>
+                            </label>
+                            <input type="password" id="loginPassword" name="password" autocomplete="current-password"
+                                   placeholder="••••••••" required>
+                        </div>
+
+                        <div class="form-options">
+                            <span></span>
+                                                                <button type="button" class="forgot-link lang-text" data-i18n="forgot_password"
+                                  data-fr="Mot de passe oublié ?"
+                                  data-ar="نسيت كلمة المرور؟"
+                                                                    onclick="forgotPassword()"
+                                                                    aria-label="Recuperer le mot de passe">
+                                Mot de passe oublié ?
+                                                        </button>
+                        </div>
+
+                        <button type="submit" id="login-submit-btn" class="submit-btn">
+                            <i class="fas fa-sign-in-alt"></i>
+                            <span class="lang-text" data-i18n="sign_in" data-fr="Se connecter" data-ar="دخول">Se connecter</span>
+                        </button>
+                    </form>
+
+                    <div class="security-badge">
+                        <i class="fas fa-shield-alt"></i>
+                        <span class="lang-text" data-i18n="secure_connection"
+                              data-fr="Connexion sécurisée | Plateforme agricole certifiée"
+                              data-ar="اتصال آمن ومشفر | منصة فلاحية موثوقة">
+                            Connexion sécurisée | Plateforme agricole certifiée
+                        </span>
+                    </div>
+                </div>
+            </div><!-- /form-panel -->
+        </div><!-- /login-card -->
+    </main><!-- /page-wrapper -->
+
+    <footer role="contentinfo">
+        <span class="lang-text"
+              data-fr="© 2026 Ministère de l'Agriculture et du Développement Rural. Tous droits réservés."
+              data-ar="© 2026 وزارة الفلاحة والتنمية الريفية. جميع الحقوق محفوظة.">
+            © 2026 Ministère de l'Agriculture et du Développement Rural. Tous droits réservés.
+        </span>
+    </footer>
+
+    
+
+    <script src="js/i18n/i18n-fields.js"></script>
+    <script src="js/i18n/i18n-ui.js"></script>
+    <script src="js/i18n/i18n-core.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Apply stored language on load — setLanguage also sets dir/rtl correctly
+            var lang = localStorage.getItem('lang') || 'fr';
+            if (window.I18n && typeof window.I18n.setLanguage === 'function') {
+                window.I18n.setLanguage(lang, { persist: false, apply: true });
+            } else if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(document);
+            }
+        });
+    </script>
+    <script src="js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,571 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="user_management">إدارة المستخدمين</h2>
+        <div class="badge-container">
+            <div class="info-badge info-badge-danger">
+                <i class="fas fa-shield-alt"></i>
+                <span data-i18n="admin_only">مسؤولون فقط</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-action-bar">
+        <div id="page-nav-actions"></div>
+        <div class="page-actions">
+            <button class="app-btn app-btn-primary" onclick="showUserForm()">
+                <i class="fas fa-user-plus"></i>
+                <span data-i18n="add_user">إضافة مستخدم</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="table-shell">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th data-i18n="name">الاسم</th>
+                    <th data-i18n="email">البريد الإلكتروني</th>
+                    <th data-i18n="role">الدور</th>
+                    <th data-i18n="status">الحالة</th>
+                    <th class="text-center" data-i18n="actions">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="users-tbody">
+                <tr><td colspan="6" class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="users-pagination" class="pagination-bar"></div>
+</div>
+
+<div id="user-modal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-header-row">
+            <h3 class="modal-title"><span id="modal-user-title" data-i18n="new_user">مستخدم جديد</span></h3>
+            <button class="modal-close-btn" onclick="closeUserModal()">&times;</button>
+        </div>
+        <form id="user-form" onsubmit="submitUser(event)">
+            <input type="hidden" id="user-id">
+            <div id="user-form-body" class="form-grid-2"></div>
+            <div class="form-actions">
+                <button type="button" class="app-btn app-btn-muted" onclick="closeUserModal()" data-i18n="cancel">إلغاء</button>
+                <button type="submit" id="btn-save-user" class="app-btn app-btn-primary" data-i18n="save">حفظ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =====================================================================
+     TERRITORY & PERMISSIONS MODAL
+     ===================================================================== -->
+<div id="territory-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card" style="max-width:680px;width:95%;">
+        <div class="modal-header-row">
+            <h3 class="modal-title">
+                <i class="fas fa-map-marked-alt" style="margin-inline-end:8px;"></i>
+                <span id="terr-modal-title" data-i18n="territory_permissions_title">Territoire &amp; Permissions</span>
+            </h3>
+            <button class="modal-close-btn" onclick="closeTerritoryModal()">&times;</button>
+        </div>
+
+        <!-- Tabs -->
+        <div style="display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:16px;">
+            <button id="tab-btn-territory" class="tab-btn tab-btn-active" onclick="switchTab('territory')"
+                style="padding:8px 18px;border:none;background:transparent;cursor:pointer;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-2px;color:#1a4731;border-bottom-color:#1a4731;">
+                <i class="fas fa-map-pin"></i> <span data-i18n="tab_territories">Territoires</span>
+            </button>
+            <button id="tab-btn-permissions" class="tab-btn" onclick="switchTab('permissions')"
+                style="padding:8px 18px;border:none;background:transparent;cursor:pointer;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-2px;color:#6b7280;">
+                <i class="fas fa-unlock-alt"></i> <span data-i18n="tab_permissions">Permissions</span>
+            </button>
+        </div>
+
+        <!-- TAB: Territories -->
+        <div id="tab-territory" style="display:block;">
+            <div style="margin-bottom:12px;">
+                <div id="territory-chips" style="display:flex;flex-wrap:wrap;gap:6px;min-height:36px;margin-bottom:12px;">
+                    <span style="color:#9ca3af;font-size:.85rem;" id="terr-empty-msg" data-i18n="territory_none_assigned">Aucun territoire assigné</span>
+                </div>
+            </div>
+
+            <div style="background:#f9fafb;border-radius:8px;padding:14px;">
+                <p style="font-weight:600;margin-bottom:10px;font-size:.9rem;" data-i18n="territory_add">Ajouter un territoire</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+                    <div>
+                        <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:4px;" data-i18n="territory_scope_type">Type</label>
+                        <select id="terr-scope-type" class="app-input" onchange="onScopeTypeChange()" style="width:100%;">
+                            <option value="wilaya" data-i18n="territory_wilaya">Wilaya</option>
+                            <option value="commune" data-i18n="territory_commune">Commune</option>
+                        </select>
+                    </div>
+                    <div id="terr-wilaya-wrap">
+                        <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:4px;" data-i18n="territory_wilaya">Wilaya</label>
+                        <select id="terr-wilaya-select" class="app-input" style="width:100%;" onchange="onWilayaChange()">
+                            <option value="" data-i18n="choose_placeholder">— Choisir —</option>
+                        </select>
+                    </div>
+                    <div id="terr-commune-wrap" style="display:none;">
+                        <label style="font-size:.8rem;color:#374151;display:block;margin-bottom:4px;" data-i18n="territory_commune">Commune</label>
+                        <select id="terr-commune-select" class="app-input" style="width:100%;">
+                            <option value="" data-i18n="choose_placeholder">— Choisir —</option>
+                        </select>
+                    </div>
+                    <button class="app-btn app-btn-primary" onclick="addTerritory()" style="height:38px;white-space:nowrap;">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Permissions -->
+        <div id="tab-permissions" style="display:none;">
+            <div style="display:grid;gap:14px;">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                    <input type="checkbox" id="perm-can-export" style="width:16px;height:16px;">
+                    <span>
+                        <strong data-i18n="perm_export_label">Exportation</strong>
+                        <span style="display:block;font-size:.8rem;color:#6b7280;" data-i18n="perm_export_desc">Autoriser l'export CSV/Excel</span>
+                    </span>
+                </label>
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                    <input type="checkbox" id="perm-can-stats" style="width:16px;height:16px;">
+                    <span>
+                        <strong data-i18n="perm_stats_label">Statistiques</strong>
+                        <span style="display:block;font-size:.8rem;color:#6b7280;" data-i18n="perm_stats_desc">Autoriser l'accès aux statistiques</span>
+                    </span>
+                </label>
+                <div>
+                    <label style="font-size:.85rem;font-weight:600;display:block;margin-bottom:4px;" data-i18n="perm_quota_label">
+                        Quota dossiers / jour
+                    </label>
+                    <input type="number" id="perm-max-dossiers" class="app-input" min="1" max="9999" data-i18n-placeholder="perm_quota_placeholder" placeholder="Illimité (vide)" style="width:180px;">
+                    <span style="font-size:.8rem;color:#6b7280;margin-top:4px;display:block;" data-i18n="perm_quota_hint">Laissez vide pour illimité</span>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top:18px;">
+                <button type="button" class="app-btn app-btn-muted" onclick="closeTerritoryModal()" data-i18n="cancel">Annuler</button>
+                <button type="button" class="app-btn app-btn-primary" onclick="savePermissions()">
+                    <i class="fas fa-save"></i> <span data-i18n="save">Enregistrer</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    var _terrUserId = null;
+    var _wilayas = [];
+    var _communeCache = {}; // id → { fr: string, ar: string }
+
+    // Helper: current language
+    function getLang() {
+        return (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+    }
+    // Helper: pick bilingual name
+    function pickName(obj, fallback) {
+        var lang = getLang();
+        return lang === 'ar' ? (obj.nom_ar || obj.nom_fr || fallback || '') : (obj.nom_fr || obj.nom_ar || fallback || '');
+    }
+    var _activeTab = 'territory';
+
+    // ── Tab switching ──────────────────────────────────────────────────
+    window.switchTab = function(tab) {
+        _activeTab = tab;
+        document.getElementById('tab-territory').style.display = tab === 'territory' ? 'block' : 'none';
+        document.getElementById('tab-permissions').style.display = tab === 'permissions' ? 'block' : 'none';
+        var tBtn = document.getElementById('tab-btn-territory');
+        var pBtn = document.getElementById('tab-btn-permissions');
+        tBtn.style.borderBottomColor = tab === 'territory' ? '#1a4731' : 'transparent';
+        tBtn.style.color = tab === 'territory' ? '#1a4731' : '#6b7280';
+        pBtn.style.borderBottomColor = tab === 'permissions' ? '#1a4731' : 'transparent';
+        pBtn.style.color = tab === 'permissions' ? '#1a4731' : '#6b7280';
+    };
+
+    // ── Territory tab ─────────────────────────────────────────────────
+    window.onScopeTypeChange = function() {
+        var type = document.getElementById('terr-scope-type').value;
+        document.getElementById('terr-commune-wrap').style.display = type === 'commune' ? 'block' : 'none';
+        document.getElementById('terr-wilaya-wrap').style.display = 'block';
+    };
+
+    window.onWilayaChange = function() {
+        var wilayaId = document.getElementById('terr-wilaya-select').value;
+        var type = document.getElementById('terr-scope-type').value;
+        if (type !== 'commune' || !wilayaId) return;
+        var communeSelect = document.getElementById('terr-commune-select');
+        communeSelect.innerHTML = '<option value="">' + (window.t ? window.t('loading') : 'Chargement…') + '</option>';
+        Api.getCommunes(wilayaId).then(function(data) {
+            var rows = Array.isArray(data) ? data : (data.items || data.rows || []);
+            communeSelect.innerHTML = '<option value="">' + (window.t ? window.t('choose_placeholder') : '— Choisir —') + '</option>';
+            rows.forEach(function(c) {
+                var opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = pickName(c, String(c.id));
+                _communeCache[c.id] = { fr: c.nom_fr || c.nom_ar || String(c.id), ar: c.nom_ar || c.nom_fr || String(c.id) };
+                communeSelect.appendChild(opt);
+            });
+        }).catch(function() {
+            communeSelect.innerHTML = '<option value="">' + (window.t ? window.t('territory_communes_error') : 'Erreur de chargement') + '</option>';
+        });
+    };
+
+    function renderChips(territories) {
+        var container = document.getElementById('territory-chips');
+        var emptyMsg  = document.getElementById('terr-empty-msg');
+        if (!container) return;
+        if (!territories || !territories.length) {
+            container.innerHTML = '';
+            if (emptyMsg) { emptyMsg.style.display = 'inline'; container.appendChild(emptyMsg); }
+            return;
+        }
+        if (emptyMsg) emptyMsg.style.display = 'none';
+        container.innerHTML = '';
+        territories.forEach(function(t) {
+            var label;
+            if (t.scope_type === 'wilaya') {
+                label = (window.t ? window.t('territory_wilaya') : 'Wilaya') + ' #' + t.wilaya_id;
+                if (_wilayas.length) {
+                    var w = _wilayas.find(function(x){ return x.id === t.wilaya_id; });
+                    if (w) label = 'W: ' + pickName(w, w.code || String(w.id));
+                }
+            } else {
+                var cached = _communeCache[t.commune_id];
+                var cName = cached ? (getLang() === 'ar' ? cached.ar : cached.fr) : ('#' + t.commune_id);
+                label = 'C: ' + cName;
+            }
+            var chip = document.createElement('span');
+            chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#d1fae5;color:#065f46;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;';
+            chip.innerHTML = '<i class="fas fa-map-pin" style="font-size:.65rem;"></i> ' + label
+                + ' <button onclick="removeTerritory(' + t.id + ')" style="background:none;border:none;cursor:pointer;color:#065f46;padding:0;margin-left:4px;font-size:.75rem;">✕</button>';
+            container.appendChild(chip);
+        });
+    }
+
+    async function loadTerritories() {
+        if (!_terrUserId) return;
+        try {
+            var territories = await Api.getUserTerritories(_terrUserId);
+            renderChips(territories);
+        } catch(_) {}
+    }
+
+    window.addTerritory = async function() {
+        if (!_terrUserId) return;
+        var scopeType = document.getElementById('terr-scope-type').value;
+        var wilayaId  = parseInt(document.getElementById('terr-wilaya-select').value, 10) || null;
+        var communeId = parseInt(document.getElementById('terr-commune-select').value, 10) || null;
+
+        if (scopeType === 'wilaya' && !wilayaId) {
+            if (window.UI) window.UI.showError(window.t ? window.t('territory_wilaya_required') : 'Sélectionnez une wilaya');
+            return;
+        }
+        if (scopeType === 'commune' && !communeId) {
+            if (window.UI) window.UI.showError(window.t ? window.t('territory_commune_required') : 'Sélectionnez une commune');
+            return;
+        }
+
+        try {
+            await Api.addUserTerritory(_terrUserId, {
+                scope_type: scopeType,
+                wilaya_id: scopeType === 'wilaya' ? wilayaId : null,
+                commune_id: scopeType === 'commune' ? communeId : null,
+            });
+            await loadTerritories();
+            if (window.UI) window.UI.showSuccess(window.t ? window.t('territory_added') : 'Territoire ajouté');
+        } catch (_) {}
+    };
+
+    window.removeTerritory = async function(territoryId) {
+        if (!_terrUserId) return;
+        if (!confirm(window.t ? window.t('territory_delete_confirm') : 'Supprimer ce territoire ?')) return;
+        try {
+            await Api.deleteUserTerritory(_terrUserId, territoryId);
+            await loadTerritories();
+        } catch (_) {}
+    };
+
+    // ── Permissions tab ───────────────────────────────────────────────
+    async function loadPermissions() {
+        if (!_terrUserId) return;
+        try {
+            var perms = await Api.getUserPermissions(_terrUserId);
+            document.getElementById('perm-can-export').checked = !!perms.can_export;
+            document.getElementById('perm-can-stats').checked  = !!perms.can_view_statistics;
+            document.getElementById('perm-max-dossiers').value = perms.max_dossiers_per_day || '';
+        } catch (_) {}
+    }
+
+    window.savePermissions = async function() {
+        if (!_terrUserId) return;
+        var maxD = parseInt(document.getElementById('perm-max-dossiers').value, 10) || null;
+        try {
+            await Api.updateUserPermissions(_terrUserId, {
+                can_export:          document.getElementById('perm-can-export').checked,
+                can_view_statistics: document.getElementById('perm-can-stats').checked,
+                max_dossiers_per_day: maxD,
+                campaign_ids: null,
+            });
+            if (window.UI) window.UI.showSuccess(window.t ? window.t('permissions_saved') : 'Permissions enregistrées');
+            closeTerritoryModal();
+        } catch (_) {}
+    };
+
+    // ── Modal open/close ──────────────────────────────────────────────
+    window.openTerritoryModal = async function(userId) {
+        _terrUserId = parseInt(userId, 10);
+        var row = (window.pageUsers || []).find(function(u){ return String(u.id) === String(userId); });
+        var title;
+        if (row) {
+            if (getLang() === 'ar') {
+                title = ((row.prenom_ar || row.prenom_fr || '') + ' ' + (row.nom_ar || row.nom_fr || '')).trim();
+            } else {
+                title = ((row.prenom_fr || '') + ' ' + (row.nom_fr || '')).trim();
+            }
+        }
+        title = title || ((window.t ? window.t('user') : 'Utilisateur') + ' #' + userId);
+        var baseTitle = window.t ? window.t('territory_permissions_title') : 'Territoire & Permissions';
+        document.getElementById('terr-modal-title').textContent = baseTitle + ' — ' + title;
+
+        switchTab('territory');
+
+        // Populate wilaya dropdown if not yet loaded
+        if (!_wilayas.length) {
+            try {
+                var data = await Api.getWilayas();
+                _wilayas = Array.isArray(data) ? data : (data.items || data.rows || []);
+                var sel = document.getElementById('terr-wilaya-select');
+                _wilayas.forEach(function(w) {
+                    var opt = document.createElement('option');
+                    opt.value = w.id;
+                    opt.textContent = pickName(w, w.code || String(w.id));
+                    sel.appendChild(opt);
+                });
+            } catch (_) {}
+        }
+
+        await loadTerritories();
+        await loadPermissions();
+
+        document.getElementById('territory-modal').style.display = 'block';
+    };
+
+    window.closeTerritoryModal = function() {
+        document.getElementById('territory-modal').style.display = 'none';
+        _terrUserId = null;
+    };
+})();
+</script>
+<script>
+(function(){
+    var SCHEMA = (window.FormSchemas && window.FormSchemas.userAdmin) || { fields: [] };
+    var PAGE_STATE = { page: 1, limit: 50, total: 0 };
+    var alive = false;
+    var pageUsers = [];
+    var editingId = null;
+    var onLanguageChanged = null;
+
+    function getLang() {
+        return (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
+    }
+
+    function displayRoles(roles) {
+        var list = Array.isArray(roles) ? roles : [];
+        return list.length ? list.join(', ') : (window.t ? window.t('role_agent') : 'role_agent');
+    }
+
+    function normalizeForForm(row) {
+        var data = Object.assign({}, row || {});
+        data.roles = Array.isArray(data.roles) ? data.roles : [];
+        data.password = '';
+        return data;
+    }
+
+    function sanitizePayload(raw, mode) {
+        var payload = {
+            nom_fr: raw.nom_fr || undefined,
+            prenom_fr: raw.prenom_fr || undefined,
+            nom_ar: raw.nom_ar || null,
+            prenom_ar: raw.prenom_ar || null,
+            email: raw.email || undefined,
+            tel: raw.tel || null,
+            status: raw.status === true,
+            roles: Array.isArray(raw.roles) && raw.roles.length ? raw.roles : ['agent'],
+        };
+        if (raw.password) payload.password = raw.password;
+        if (mode === 'create') {
+            delete payload.status;
+        }
+        Object.keys(payload).forEach(function (k) {
+            if (payload[k] === undefined) delete payload[k];
+        });
+        return payload;
+    }
+
+    function renderUsers(rows) {
+        var tbody = document.getElementById('users-tbody');
+        if (!tbody || !window.CrudTable) return;
+        window.CrudTable.renderTable({
+            tbody: tbody,
+            rows: rows || [],
+            rowIdField: 'id',
+            emptyMessage: (window.t ? window.t('no_users') : 'no_users'),
+            columns: [
+                { key: 'id' },
+                { key: 'full_name', format: function (r) {
+                    return getLang() === 'ar'
+                        ? ([r.prenom_ar || '', r.nom_ar || ''].join(' ').trim() || [r.prenom_fr || '', r.nom_fr || ''].join(' ').trim() || '—')
+                        : ([r.prenom_fr || '', r.nom_fr || ''].join(' ').trim() || [r.prenom_ar || '', r.nom_ar || ''].join(' ').trim() || '—');
+                } },
+                { key: 'email' },
+                { key: 'roles', format: function (r) { return displayRoles(r.roles); } },
+                { key: 'status', format: function (r) { return r.status ? (window.t ? window.t('status_active') : 'status_active') : (window.t ? window.t('status_inactive') : 'status_inactive'); } },
+            ],
+            actions: [
+                { handler: 'editUser', className: 'icon-btn icon-btn-edit', title: (window.t ? window.t('edit') : 'edit'), icon: 'fas fa-edit' },
+                { handler: 'openTerritoryModal', className: 'icon-btn icon-btn-info', title: 'Territoire & Permissions', icon: 'fas fa-map-marked-alt' },
+                { handler: 'deleteUser', className: 'icon-btn icon-btn-delete', title: (window.t ? window.t('delete') : 'delete'), icon: 'fas fa-trash' },
+            ]
+        });
+    }
+
+    function renderPagination() {
+        var container = document.getElementById('users-pagination');
+        if (!container || !window.Crud) return;
+        window.Crud.renderPagination(container, {
+            page: PAGE_STATE.page,
+            limit: PAGE_STATE.limit,
+            total: PAGE_STATE.total,
+            onChange: function (nextPage) {
+                PAGE_STATE.page = nextPage;
+                loadUsers();
+            }
+        });
+    }
+
+    async function loadUsers() {
+        if (!alive) return;
+        var tbody = document.getElementById('users-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="6" class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>';
+        var result = await Crud.loadPage('/auth/users', {
+            page: PAGE_STATE.page,
+            limit: PAGE_STATE.limit
+        });
+        if (!alive) return;
+        pageUsers = result.rows || [];
+        window.pageUsers = pageUsers; // sync for territory modal title lookup
+        PAGE_STATE.total = result.total || 0;
+        renderUsers(pageUsers);
+        renderPagination();
+    }
+
+    window.showUserForm = async function (row) {
+        var modal = document.getElementById('user-modal');
+        var formBody = document.getElementById('user-form-body');
+        if (!modal || !formBody || !window.CrudForm) return;
+
+        editingId = row && row.id ? row.id : null;
+        document.getElementById('user-id').value = editingId || '';
+        document.getElementById('modal-user-title').textContent = editingId
+            ? (window.t ? window.t('edit_user') : 'edit_user')
+            : (window.t ? window.t('new_user') : 'new_user');
+
+        var values = normalizeForForm(row || { status: true, roles: ['agent'] });
+        await window.CrudForm.renderForm(formBody, SCHEMA, values);
+        modal.style.display = 'block';
+    };
+
+    window.closeUserModal = function () {
+        var modal = document.getElementById('user-modal');
+        if (modal) modal.style.display = 'none';
+        editingId = null;
+    };
+
+    window.editUser = function (id) {
+        var row = pageUsers.find(function (u) { return String(u.id) === String(id); }) || null;
+        window.showUserForm(row);
+    };
+
+    window.submitUser = async function(e){
+        e.preventDefault();
+        if (!alive) return;
+        var mode = editingId ? 'edit' : 'create';
+        var raw = window.CrudForm.collectValues(SCHEMA);
+        var errors = window.CrudForm.validate(SCHEMA, raw, mode);
+        if (errors.length) {
+            if (window.UI && typeof window.UI.showError === 'function') window.UI.showError(errors[0]);
+            return;
+        }
+        var payload = sanitizePayload(raw, mode);
+        if (mode === 'create' && (!payload.password || payload.password.length < 8)) {
+            if (window.UI && typeof window.UI.showError === 'function') window.UI.showError(window.t ? window.t('password_min_length') : 'password_min_length');
+            return;
+        }
+
+        var btn = document.getElementById('btn-save-user');
+        if (!btn) return;
+        var original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (window.t ? window.t('saving') : 'Enregistrement...');
+        try {
+            if (mode === 'create') {
+                await Api.registerUser(payload);
+            } else {
+                await Api.updateUser(editingId, payload);
+            }
+            if (!alive) return;
+            window.closeUserModal();
+            await loadUsers();
+            if(window.UI&&typeof window.UI.showSuccess==='function') window.UI.showSuccess(window.t ? window.t('save_success') : 'save_success');
+        } catch(_) {
+            // handled globally by Api.request
+        } finally {
+            if (!btn) return;
+            btn.disabled = false;
+            btn.innerHTML = original;
+        }
+    };
+
+    window.deleteUser = async function (id) {
+        if (!confirm(window.t ? window.t('confirm_delete') : 'confirm_delete')) return;
+        try {
+            await Api.deleteUser(id);
+            await loadUsers();
+            if(window.UI&&typeof window.UI.showSuccess==='function') window.UI.showSuccess(window.t ? window.t('delete_success') : 'delete_success');
+        } catch (_) {
+            // handled globally by Api.request
+        }
+    };
+
+    window.PageMount = function(){
+        alive = true;
+        onLanguageChanged = function () {
+            renderUsers(pageUsers);
+            renderPagination();
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(document.querySelector('.content'));
+                window.I18n.applyTranslations(document.getElementById('user-modal'));
+            }
+        };
+        window.addEventListener('app:language-changed', onLanguageChanged);
+        if (window.renderPageNavButtons && typeof window.renderPageNavButtons === 'function') {
+            window.renderPageNavButtons('page-nav-actions', loadUsers);
+        }
+        loadUsers();
+    };
+
+    window.PageUnmount = function(){
+        alive = false;
+        if (onLanguageChanged) {
+            window.removeEventListener('app:language-changed', onLanguageChanged);
+            onLanguageChanged = null;
+        }
+        pageUsers = [];
+        editingId = null;
+        var modal = document.getElementById('user-modal');
+        if (modal) modal.style.display = 'none';
+    };
+})();
+</script>

@@ -1,0 +1,68 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="anomaly_detection">Détection des anomalies</h2>
+    </div>
+
+    <div class="page-action-bar">
+        <div id="page-nav-actions"></div>
+        <div class="page-actions">
+            <button class="app-btn app-btn-muted" onclick="window.AnomalyPage && window.AnomalyPage.resetFilters()">
+                <i class="fas fa-undo"></i>
+                <span data-i18n="clear_filters">Réinitialiser</span>
+            </button>
+            <button class="app-btn app-btn-primary" onclick="window.AnomalyPage && window.AnomalyPage.applyFilters()">
+                <i class="fas fa-filter"></i>
+                <span data-i18n="apply_filters">Appliquer</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="table-shell" style="padding:12px; margin-bottom:10px;">
+        <div class="form-grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <div class="form-field" style="margin:0;">
+                <label for="anomaly-filter-exploitation" data-i18n="exploitation_id">Exploitation ID</label>
+                <input id="anomaly-filter-exploitation" class="app-input" type="number" min="1" placeholder="ID exploitation">
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="anomaly-filter-type" data-i18n="anomaly_type">Type anomalie</label>
+                <input id="anomaly-filter-type" class="app-input" type="text" placeholder="ex: surface_outlier">
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="anomaly-filter-severity" data-i18n="severity">Sévérité</label>
+                <select id="anomaly-filter-severity" class="app-input app-select">
+                    <option value="">--</option>
+                    <option value="warning">warning</option>
+                    <option value="error">error</option>
+                </select>
+            </div>
+            <div class="form-field" style="margin:0;">
+                <label for="anomaly-filter-reviewed" data-i18n="reviewed">Revue</label>
+                <select id="anomaly-filter-reviewed" class="app-input app-select">
+                    <option value="">--</option>
+                    <option value="false" data-i18n="no">Non</option>
+                    <option value="true" data-i18n="yes">Oui</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-shell">
+        <table class="app-table data-table">
+            <thead>
+                <tr>
+                    <th data-i18n="created_date">Date</th>
+                    <th data-i18n="exploitation_id">Exploitation</th>
+                    <th data-i18n="anomaly_type">Type anomalie</th>
+                    <th data-i18n="severity">Sévérité</th>
+                    <th data-i18n="message">Message</th>
+                    <th data-i18n="reviewed">Revue</th>
+                    <th data-i18n="actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="anomaly-tbody">
+                <tr><td colspan="7" class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script src="js/anomaly-detection.js"></script>

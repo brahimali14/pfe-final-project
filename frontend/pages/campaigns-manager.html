@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Campagnes</title>
+</head>
+<body>
+    <div id="campaigns-container" class="page-container">
+        <div class="page-header">
+            <h1 data-i18n="campaigns_manager_title">Campagnes de Recensement</h1>
+        </div>
+        
+        <!-- Standardized action bar -->
+        <div class="page-action-bar">
+            <div id="page-nav-actions"></div>
+            <div class="page-actions">
+                <button class="app-btn app-btn-primary" onclick="showCampaignForm()">
+                    <i class="fas fa-plus"></i>
+                    <span data-i18n="campaign_new">Nouvelle Campagne</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Campaigns Grid / List -->
+        <div id="campaigns-grid" class="campaigns-grid">
+            <div class="spinner-inline" data-i18n="loading_campaigns">Chargement des campagnes...</div>
+        </div>
+
+        <!-- Campaign Modal Form -->
+        <div id="campaign-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-card campaign-modal-card">
+                <div class="modal-header-row campaign-modal-header">
+                    <h2 id="campaign-form-title" class="modal-title" data-i18n="campaign_new">Nouvelle Campagne</h2>
+                    <button class="btn-close" onclick="closeCampaignForm()">&times;</button>
+                </div>
+                <form id="campaign-form" class="campaign-modal-form" onsubmit="saveCampaign(event)">
+                    <div class="campaign-modal-body">
+                    <div class="form-grid-2 campaign-form-grid">
+                        <div class="form-field">
+                            <label for="campaign-nom_fr" data-i18n="campaign_name_fr">Nom (français) *</label>
+                            <input type="text" id="campaign-nom_fr" name="nom_fr" class="app-input" required placeholder="ex: Campagne 2026" data-i18n-placeholder="campaign_name_fr_placeholder">
+                        </div>
+                        <div class="form-field">
+                            <label for="campaign-nom_ar" data-i18n="campaign_name_ar">Nom (arabe)</label>
+                            <input type="text" id="campaign-nom_ar" name="nom_ar" class="app-input" placeholder="ex: حملة 2026" data-i18n-placeholder="campaign_name_ar_placeholder">
+                        </div>
+                        <div class="form-field">
+                            <label for="campaign-annee" data-i18n="year">Année *</label>
+                            <input type="number" id="campaign-annee" name="annee" class="app-input" required placeholder="ex: 2026" data-i18n-placeholder="campaign_year_placeholder" min="2000" max="2100">
+                        </div>
+                        <div class="form-field">
+                            <label for="campaign-statut" data-i18n="status">Statut</label>
+                            <span id="campaign-statut-display" class="campaign-status-badge status-preparation"></span>
+                            <input type="hidden" id="campaign-statut" name="statut" value="preparation">
+                            <small style="color:var(--text-muted); font-size:0.8em;" data-i18n="campaign_status_hint">Le statut est géré via les boutons Activer / Clôturer</small>
+                        </div>
+                        <div class="form-field">
+                            <label for="campaign-date_debut" data-i18n="start_date">Date de début</label>
+                            <input type="date" id="campaign-date_debut" name="date_debut" class="app-input" min="2000-01-01" max="2100-12-31">
+                        </div>
+                        <div class="form-field">
+                            <label for="campaign-date_fin" data-i18n="end_date">Date de fin</label>
+                            <input type="date" id="campaign-date_fin" name="date_fin" class="app-input" min="2000-01-01" max="2100-12-31">
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="campaign-description_fr" data-i18n="description_fr">Description (français)</label>
+                        <textarea id="campaign-description_fr" name="description_fr" class="app-input" rows="3" placeholder="Description de la campagne..." data-i18n-placeholder="campaign_description_fr_placeholder"></textarea>
+                    </div>
+                    <div class="form-field">
+                        <label for="campaign-description_ar" data-i18n="description_ar">Description (arabe)</label>
+                        <textarea id="campaign-description_ar" name="description_ar" class="app-input" rows="3" placeholder="وصف الحملة..." data-i18n-placeholder="campaign_description_ar_placeholder"></textarea>
+                    </div>
+                    <!-- Territory editor — shown only for admin/supervisor -->
+                    <div id="territory-editor-section" class="form-field" style="display:none;">
+                        <label data-i18n="campaign_territory_title">Périmètre territorial</label>
+                        <div id="territory-editor-body" style="padding:8px;background:var(--input-bg,#f5f5f5);border-radius:6px;border:1px solid var(--border-color,#ddd);">
+                            <span style="opacity:0.5;font-size:0.85rem;" data-i18n="campaign_territory_national">Portée nationale</span>
+                        </div>
+                        <small style="opacity:0.6;" data-i18n="campaign_territory_hint">Laissez vide pour une portée nationale. Ajoutez des wilayas pour restreindre la visibilité.</small>
+                    </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="app-btn app-btn-primary" data-i18n="save">Enregistrer</button>
+                        <button type="button" class="app-btn app-btn-muted" onclick="closeCampaignForm()" data-i18n="cancel">Annuler</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Campaign Details Modal -->
+        <div id="campaign-detail-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-card campaign-detail-modal-card">
+                <div class="modal-header-row campaign-modal-header">
+                    <h2 id="detail-campaign-name" class="modal-title" data-i18n="campaign_details">Détails Campagne</h2>
+                    <button class="btn-close" onclick="closeCampaignDetail()">&times;</button>
+                </div>
+                <div id="campaign-detail-content" class="campaign-detail">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Styles -->
+    <style>
+        .campaigns-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .campaign-card {
+            background: var(--glass-bg, rgba(255,255,255,0.8));
+            border: 1px solid var(--glass-border, rgba(0,0,0,0.1));
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .campaign-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .campaign-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+
+        .campaign-card h3 {
+            margin: 0;
+            font-size: 18px;
+            color: var(--primary, #1C4B2D);
+        }
+
+        .campaign-status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-preparation {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .status-active {
+            background: #D4EDDA;
+            color: #155724;
+        }
+
+        .status-clotured {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .campaign-card-meta {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .campaign-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 12px 0;
+            padding: 12px;
+            background: rgba(0,0,0,0.03);
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary, #1C4B2D);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1C4B2D, #D4AF37);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .campaign-card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .campaign-card-actions button {
+            flex: 1;
+            min-width: 80px;
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+
+        #campaign-modal,
+        #campaign-detail-modal {
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .campaign-modal-card {
+            width: min(760px, calc(100vw - 32px));
+            max-width: 760px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+        }
+
+        .campaign-detail-modal-card {
+            width: min(900px, calc(100vw - 32px));
+            max-width: 900px;
+            max-height: calc(100vh - 32px);
+            overflow: auto;
+        }
+
+        .campaign-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        .campaign-modal-form {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            flex: 1 1 auto;
+        }
+
+        .campaign-modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .campaign-form-grid {
+            margin-bottom: 8px;
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .btn-close:hover {
+            color: #333;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            background: #fff;
+            flex-shrink: 0;
+        }
+
+        .form-actions button {
+            flex: 1;
+        }
+
+        .campaign-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .detail-section {
+            padding: 15px;
+            background: rgba(0,0,0,0.03);
+            border-radius: 8px;
+        }
+
+        .detail-section h4 {
+            margin: 0 0 12px 0;
+            color: var(--primary, #1C4B2D);
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .detail-item {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .detail-item strong {
+            color: #333;
+        }
+
+        .detail-item span {
+            color: #666;
+        }
+
+        .spinner-inline {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state p {
+            margin: 15px 0;
+            font-size: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .campaign-modal-card,
+            .campaign-detail-modal-card {
+                width: min(100%, calc(100vw - 20px));
+                max-height: calc(100vh - 20px);
+                padding: 18px;
+            }
+
+            .campaign-detail {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+
+    <!-- Scripts -->
+    <script>
+        // Use namespace to avoid redeclaration errors when page reloads
+        if (!window.CampaignsManager) {
+            window.CampaignsManager = {
+                campaigns: [],
+                currentCampaignId: null,
+                isCanManage: false,
+                isAdmin: false,
+                currentUserId: null,
+                campaignTerritories: {},  // campId -> [{wilaya_id, wilaya_nom_fr, wilaya_nom_ar}]
+                allWilayas: [],           // cached wilaya list for territory picker
+                editingTerritories: [],   // working list for the open modal
+            };
+        }
+
+        function tx(key, fallback) {
+            return window.t ? window.t(key) : fallback;
+        }
+
+        function getPageLang() {
+            if (window.I18n && typeof window.I18n.getLanguage === 'function') {
+                return window.I18n.getLanguage();
+            }
+            return document.documentElement.lang || 'fr';
+        }
+
+        function getCampaignDisplayName(campaign) {
+            const lang = getPageLang();
+            if (lang === 'ar') return campaign.nom_ar || campaign.nom_fr || '--';
+            return campaign.nom_fr || campaign.nom_ar || '--';
+        }
+
+        async function loadCampaigns() {
+            try {
+                const response = await Api.request('/campaigns/');
+                window.CampaignsManager.campaigns = response;
+                // Load territories for all campaigns in parallel
+                await Promise.all(response.map(c => loadCampaignTerritories(c.id)));
+                renderCampaigns();
+            } catch (error) {
+                console.error('Error loading campaigns:', error);
+                document.getElementById('campaigns-grid').innerHTML = `
+                    <div class="error-message">
+                        ${tx('campaign_load_error', 'Erreur lors du chargement des campagnes')}: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function loadCampaignTerritories(campaignId) {
+            try {
+                const terrs = await Api.getCampaignTerritories(campaignId);
+                window.CampaignsManager.campaignTerritories[campaignId] = terrs;
+            } catch (_) {
+                window.CampaignsManager.campaignTerritories[campaignId] = [];
+            }
+        }
+
+        function renderCampaigns() {
+            const container = document.getElementById('campaigns-grid');
+            const campaigns = window.CampaignsManager.campaigns;
+            const canManage = window.CampaignsManager.isCanManage;
+            const adminUser = window.CampaignsManager.isAdmin;
+            const currentUserId = window.CampaignsManager.currentUserId;
+            const lang = getPageLang();
+            const isAr = (lang === 'ar');
+            
+            if (campaigns.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <p>${window.t ? window.t('no_campaign_created') : 'Aucune campagne creee'}</p>
+                        ${canManage ? `<button class="app-btn app-btn-primary" onclick="showCampaignForm()">
+                            + ${window.t ? window.t('create_campaign') : 'Creer une campagne'}
+                        </button>` : ''}
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = campaigns.map(campaign => {
+                // Ownership: admin sees all, supervisor sees own, others read-only
+                const isOwner = adminUser || (campaign.created_by_user_id === currentUserId);
+                const canEdit = canManage && isOwner;
+
+                // Territory chips for this campaign
+                const terrs = window.CampaignsManager.campaignTerritories[campaign.id] || [];
+                let terrHtml = '';
+                if (terrs.length === 0) {
+                    terrHtml = `<span class="badge badge-secondary" style="font-size:0.75rem;">${tx('campaign_territory_national', 'National')}</span>`;
+                } else {
+                    terrHtml = terrs.map(t => {
+                        const name = isAr ? (t.wilaya_nom_ar || t.wilaya_nom_fr) : (t.wilaya_nom_fr || t.wilaya_nom_ar);
+                        return `<span class="badge badge-info" style="font-size:0.75rem;">${escapeHtml(name || String(t.wilaya_id))}</span>`;
+                    }).join(' ');
+                }
+
+                return `
+                <div class="campaign-card" onclick="openCampaignRecensements(${campaign.id})" role="button" tabindex="0">
+                    <div class="campaign-card-header">
+                        <div>
+                            <h3>${escapeHtml(getCampaignDisplayName(campaign))}</h3>
+                            <div class="campaign-card-meta">${tx('year_label', 'Annee')}: ${campaign.annee}</div>
+                        </div>
+                        <span class="campaign-status-badge status-${campaign.statut}">
+                            ${formatStatus(campaign.statut)}
+                        </span>
+                    </div>
+                    <div class="campaign-card-territory" style="margin:6px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                        <span style="font-size:0.75rem;opacity:0.6;margin-inline-end:4px;">${tx('campaign_territory_title','Territoire')}:</span>
+                        ${terrHtml}
+                    </div>
+                    <div class="campaign-card-stats" id="stats-${campaign.id}">
+                        <div class="stat-item">
+                            <div class="stat-value">--</div>
+                            <div class="stat-label">${window.t ? window.t('records_total') : 'Total dossiers'}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">--</div>
+                            <div class="stat-label">${window.t ? window.t('records_validated') : 'Valides'}</div>
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="campaign-card-actions">
+                        <button class="app-btn app-btn-small" onclick="openCampaignRecensements(${campaign.id}, event)">
+                            ${tx('records', 'Dossiers')}
+                        </button>
+                        ${campaign.statut === 'active' ? `
+                            <button class="app-btn app-btn-small app-btn-primary" onclick="startCensusWizard(event, ${campaign.id})">
+                                <i class="fas fa-plus"></i> ${tx('new_recensement', 'Nouveau Recensement')}
+                            </button>
+                        ` : ''}
+                        ${canEdit ? `
+                            <button class="app-btn app-btn-small" onclick="editCampaign(event, ${campaign.id})">
+                                ${tx('edit', 'Modifier')}
+                            </button>
+                            ${campaign.statut === 'preparation' ? `
+                                <button class="app-btn app-btn-small" onclick="activateCampaign(event, ${campaign.id})">
+                                    ${tx('activate', 'Activer')}
+                                </button>
+                            ` : campaign.statut === 'active' ? `
+                                <button class="app-btn app-btn-small" onclick="closeCampaign(event, ${campaign.id})">
+                                    ${tx('close_campaign', 'Cloturer')}
+                                </button>
+                            ` : ''}
+                            <button class="app-btn app-btn-small app-btn-danger" onclick="deleteCampaign(event, ${campaign.id})">
+                                ${tx('delete', 'Supprimer')}
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Load stats for each campaign
+            window.CampaignsManager.campaigns.forEach(campaign => {
+                loadCampaignStats(campaign.id);
+            });
+        }
+
+        async function loadCampaignStats(campaignId) {
+            try {
+                const stats = await Api.request(`/campaigns/${campaignId}/stats`);
+                const statsContainer = document.getElementById(`stats-${campaignId}`);
+                if (statsContainer) {
+                    statsContainer.innerHTML = `
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.total_dossiers}</div>
+                            <div class="stat-label">${tx('records_total', 'Total dossiers')}</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${stats.dossiers_valides}</div>
+                            <div class="stat-label">${tx('records_validated', 'Valides')}</div>
+                        </div>
+                    `;
+                    
+                    // Update progress bar
+                    const card = statsContainer.closest('.campaign-card');
+                    const progressFill = card.querySelector('.progress-fill');
+                    if (progressFill) {
+                        progressFill.style.width = `${stats.taux_progression}%`;
+                    }
+                }
+            } catch (error) {
+                console.error(`Error loading stats for campaign ${campaignId}:`, error);
+            }
+        }
+
+        function openCampaignRecensements(campaignId, event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            window.location.hash = `recensements?campagne_id=${campaignId}`;
+        }
+
+        function showCampaignForm() {
+            window.CampaignsManager.currentCampaignId = null;
+            window.CampaignsManager.editingTerritories = [];
+            document.getElementById('campaign-form-title').textContent = window.t ? window.t('campaign_new') : 'Nouvelle Campagne';
+            document.getElementById('campaign-form').reset();
+            const badge = document.getElementById('campaign-statut-display');
+            badge.className = 'campaign-status-badge status-preparation';
+            badge.textContent = window.t ? window.t('status_preparation') : 'Préparation';
+            renderTerritoryEditor();
+            document.getElementById('campaign-modal').style.display = 'flex';
+        }
+
+        function editCampaign(event, campaignId) {
+            event.stopPropagation();
+            const campaigns = window.CampaignsManager.campaigns;
+            const campaign = campaigns.find(c => c.id === campaignId);
+            if (!campaign) return;
+
+            window.CampaignsManager.currentCampaignId = campaignId;
+            document.getElementById('campaign-form-title').textContent = window.t ? window.t('campaign_edit') : 'Modifier Campagne';
+            document.getElementById('campaign-nom_fr').value = campaign.nom_fr || '';
+            document.getElementById('campaign-nom_ar').value = campaign.nom_ar || '';
+            document.getElementById('campaign-annee').value = campaign.annee || '';
+            const badge = document.getElementById('campaign-statut-display');
+            badge.className = `campaign-status-badge status-${campaign.statut || 'preparation'}`;
+            badge.textContent = window.t ? window.t(`status_${campaign.statut || 'preparation'}`) : (campaign.statut || 'preparation');
+            document.getElementById('campaign-date_debut').value = campaign.date_debut || '';
+            document.getElementById('campaign-date_fin').value = campaign.date_fin || '';
+            document.getElementById('campaign-description_fr').value = campaign.description_fr || '';
+            document.getElementById('campaign-description_ar').value = campaign.description_ar || '';
+
+            // Load existing territories into the territory editor
+            const existing = window.CampaignsManager.campaignTerritories[campaignId] || [];
+            window.CampaignsManager.editingTerritories = existing.map(t => ({ ...t }));
+            renderTerritoryEditor();
+
+            document.getElementById('campaign-modal').style.display = 'flex';
+        }
+
+        function closeCampaignForm() {
+            document.getElementById('campaign-modal').style.display = 'none';
+            window.CampaignsManager.currentCampaignId = null;
+        }
+
+        async function saveCampaign(event) {
+            event.preventDefault();
+            
+            const formData = new FormData(document.getElementById('campaign-form'));
+            const data = Object.fromEntries(formData);
+            
+            const cleanData = {
+                nom_fr: data.nom_fr || '',
+                nom_ar: data.nom_ar || null,
+                annee: parseInt(data.annee) || new Date().getFullYear(),
+                date_debut: data.date_debut ? data.date_debut : null,
+                date_fin: data.date_fin ? data.date_fin : null,
+                description_fr: data.description_fr || null,
+                description_ar: data.description_ar || null
+            };
+
+            // A-16: client-side coherence validation
+            const year = cleanData.annee;
+            if (year < 2000 || year > 2100) {
+                showNotification({ type: 'error', message: tx('campaign_year_invalid', "L'année doit être comprise entre 2000 et 2100") });
+                return;
+            }
+            if (cleanData.date_debut && cleanData.date_fin && cleanData.date_debut > cleanData.date_fin) {
+                showNotification({ type: 'error', message: tx('date_end_before_start', 'La date de fin doit être postérieure à la date de début') });
+                return;
+            }
+
+            const saveBtn = document.querySelector('#campaign-form button[type="submit"]');
+            if (saveBtn) saveBtn.disabled = true;
+            try {
+                let campId = window.CampaignsManager.currentCampaignId;
+                if (campId) {
+                    await Api.request(`/campaigns/${campId}`, { method: 'PUT', body: cleanData });
+                } else {
+                    const created = await Api.request('/campaigns/', { method: 'POST', body: cleanData });
+                    campId = created.id;
+                }
+
+                // Sync territory assignments
+                await syncCampaignTerritories(campId);
+
+                closeCampaignForm();
+                await loadCampaigns();
+                showNotification({
+                    type: 'success',
+                    message: window.CampaignsManager.currentCampaignId
+                        ? tx('campaign_updated', 'Campagne mise a jour')
+                        : tx('campaign_created', 'Campagne creee')
+                });
+            } catch (error) {
+                const msg = (error.message || '').toLowerCase();
+                let errText;
+                if (msg.includes('annee') && (msg.includes('unique') || msg.includes('already') || msg.includes('existe') || msg.includes('duplicate'))) {
+                    errText = tx('campaign_year_duplicate', 'Une campagne avec cette année existe déjà');
+                } else if (msg.includes('annee') && (msg.includes('2000') || msg.includes('2100') || msg.includes('range') || msg.includes('entre'))) {
+                    errText = tx('campaign_year_invalid', "L'année doit être comprise entre 2000 et 2100");
+                } else {
+                    errText = tx('error_label', 'Erreur') + ': ' + error.message;
+                }
+                showNotification({ type: 'error', message: errText });
+            } finally {
+                if (saveBtn) saveBtn.disabled = false;
+            }
+        }
+
+        async function syncCampaignTerritories(campId) {
+            // Fetch current server state
+            let serverTerrs = [];
+            try { serverTerrs = await Api.getCampaignTerritories(campId); } catch (_) {}
+            const serverIds = new Set(serverTerrs.map(t => t.wilaya_id));
+            const editingIds = new Set(window.CampaignsManager.editingTerritories.map(t => t.wilaya_id));
+
+            // Add new ones
+            for (const t of window.CampaignsManager.editingTerritories) {
+                if (!serverIds.has(t.wilaya_id)) {
+                    try { await Api.addCampaignTerritory(campId, t.wilaya_id); } catch (_) {}
+                }
+            }
+            // Remove deleted ones
+            for (const t of serverTerrs) {
+                if (!editingIds.has(t.wilaya_id)) {
+                    try { await Api.removeCampaignTerritory(campId, t.wilaya_id); } catch (_) {}
+                }
+            }
+        }
+ 
+        async function showCampaignDetail(campaignId) {
+            try {
+                const stats = await Api.request(`/campaigns/${campaignId}/stats`);
+                const campaign = stats;  // flat response: campaign fields + stats at same level
+
+                document.getElementById('detail-campaign-name').textContent = getCampaignDisplayName(campaign);
+                
+                const content = document.getElementById('campaign-detail-content');
+                content.innerHTML = `
+                    <div class="detail-section" style="grid-column: 1 / -1;">
+                        <h4>${tx('general_information', 'Informations generales')}</h4>
+                        <div class="detail-item">
+                            <strong>${tx('name', 'Nom')}:</strong> <span>${escapeHtml(getCampaignDisplayName(campaign))}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('year_label', 'Annee')}:</strong> <span>${campaign.annee}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('status', 'Statut')}:</strong> <span>${formatStatus(campaign.statut)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('dates', 'Dates')}:</strong> <span>${formatDate(campaign.date_debut)} - ${formatDate(campaign.date_fin)}</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <h4>${tx('app_stats', 'Statistiques')}</h4>
+                        <div class="detail-item">
+                            <strong>${tx('records_total', 'Total dossiers')}:</strong> <span>${stats.total_dossiers}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('in_progress', 'En cours')}:</strong> <span>${stats.dossiers_en_cours}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('records_validated', 'Valides')}:</strong> <span>${stats.dossiers_valides}</span>
+                        </div>
+                        <div class="detail-item">
+                            <strong>${tx('progress', 'Progression')}:</strong> <span>${stats.taux_progression}%</span>
+                        </div>
+                    </div>
+
+                    ${campaign.description_fr ? `
+                        <div class="detail-section" style="grid-column: 1 / -1;">
+                            <h4>${tx('description', 'Description')}</h4>
+                            <div class="detail-item">
+                                <span>${escapeHtml(campaign.description_fr)}</span>
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+
+                document.getElementById('campaign-detail-modal').style.display = 'flex';
+            } catch (error) {
+                console.error('Error loading campaign detail:', error);
+            }
+        }
+
+        function closeCampaignDetail() {
+            document.getElementById('campaign-detail-modal').style.display = 'none';
+        }
+
+        async function activateCampaign(event, campaignId) {
+            event.stopPropagation();
+            if (confirm(tx('confirm_activate_campaign', 'Etes-vous sur de vouloir activer cette campagne ?'))) {
+                try {
+                    await Api.request(`/campaigns/${campaignId}/activate`, {
+                        method: 'POST'
+                    });
+                    await loadCampaigns();
+                    showNotification({
+                        type: 'success',
+                        message: tx('campaign_activated', 'Campagne activee')
+                    });
+                } catch (error) {
+                    showNotification({
+                        type: 'error',
+                        message: tx('error_label', 'Erreur') + ': ' + error.message
+                    });
+                }
+            }
+        }
+
+        async function closeCampaign(event, campaignId) {
+            event.stopPropagation();
+            if (confirm(tx('confirm_close_campaign', 'Etes-vous sur de vouloir cloturer cette campagne ?'))) {
+                try {
+                    await Api.request(`/campaigns/${campaignId}/close`, {
+                        method: 'POST'
+                    });
+                    await loadCampaigns();
+                    showNotification({
+                        type: 'success',
+                        message: tx('campaign_closed', 'Campagne cloturee')
+                    });
+                } catch (error) {
+                    showNotification({
+                        type: 'error',
+                        message: tx('error_label', 'Erreur') + ': ' + error.message
+                    });
+                }
+            }
+        }
+
+        async function deleteCampaign(event, campaignId) {
+            event.stopPropagation();
+            if (confirm(tx('confirm_delete_campaign', 'Etes-vous sur de vouloir supprimer cette campagne ?'))) {
+                try {
+                    await Api.request(`/campaigns/${campaignId}`, {
+                        method: 'DELETE'
+                    });
+                    await loadCampaigns();
+                    showNotification({
+                        type: 'success',
+                        message: tx('campaign_deleted', 'Campagne supprimee')
+                    });
+                } catch (error) {
+                    showNotification({
+                        type: 'error',
+                        message: tx('error_label', 'Erreur') + ': ' + error.message
+                    });
+                }
+            }
+        }
+
+        function formatStatus(status) {
+            const statuses = {
+                'preparation': tx('status_preparation', 'Preparation'),
+                'active': tx('status_active', 'Active'),
+                'clotured': tx('status_clotured', 'Cloturee')
+            };
+            return statuses[status] || status;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '--';
+            if (window.I18nFormatters && typeof window.I18nFormatters.formatDate === 'function') {
+                return window.I18nFormatters.formatDate(dateStr, { empty: '--' });
+            }
+            const date = new Date(dateStr);
+            const locale = getPageLang() === 'ar' ? 'ar-DZ' : 'fr-FR';
+            return date.toLocaleDateString(locale);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showNotification(notif) {
+            const type = notif.type || 'info';
+            const message = notif.message || (window.t ? window.t('operation_success') : 'Operation reussie');
+            if (window.UI && typeof window.UI.showToast === 'function') {
+                window.UI.showToast(message, type);
+                return;
+            }
+            console.warn('[campaigns-manager] UI.showToast unavailable:', message);
+        }
+
+        function startCensusWizard(event, campaignId) {
+            event.stopPropagation();
+            window.location.hash = 'census-wizard?campagne_id=' + campaignId;
+        }
+
+        // ---------------------------------------------------------------------------
+        // Territory editor (inside campaign create/edit modal)
+        // ---------------------------------------------------------------------------
+
+        async function ensureWilayasLoaded() {
+            if (window.CampaignsManager.allWilayas.length > 0) return;
+            try {
+                const wilayas = await Api.getWilayas();
+                window.CampaignsManager.allWilayas = wilayas || [];
+            } catch (_) {}
+        }
+
+        async function renderTerritoryEditor() {
+            const container = document.getElementById('territory-editor-body');
+            if (!container) return;
+            await ensureWilayasLoaded();
+
+            const lang = getPageLang();
+            const isAr = lang === 'ar';
+            const editing = window.CampaignsManager.editingTerritories;
+            const allWilayas = window.CampaignsManager.allWilayas;
+            const usedIds = new Set(editing.map(t => t.wilaya_id));
+
+            // Current chips
+            const chipsHtml = editing.length === 0
+                ? `<span style="opacity:0.5;font-size:0.85rem;">${tx('campaign_territory_national','Portée nationale')}</span>`
+                : editing.map(t => {
+                    const name = isAr ? (t.wilaya_nom_ar || t.wilaya_nom_fr) : (t.wilaya_nom_fr || t.wilaya_nom_ar);
+                    return `<span class="badge badge-info" style="font-size:0.8rem;gap:4px;display:inline-flex;align-items:center;">
+                        ${escapeHtml(name || String(t.wilaya_id))}
+                        <button type="button" onclick="removeTerritoryChip(${t.wilaya_id})"
+                            style="background:none;border:none;cursor:pointer;color:inherit;padding:0 0 0 4px;font-size:1em;line-height:1;">&times;</button>
+                    </span>`;
+                }).join(' ');
+
+            // Wilaya picker — only show unselected wilayas
+            const available = allWilayas.filter(w => !usedIds.has(w.id));
+            const optionsHtml = available.map(w => {
+                const name = isAr ? (w.nom_ar || w.nom_fr) : (w.nom_fr || w.nom_ar);
+                return `<option value="${w.id}">${escapeHtml(name || String(w.id))}</option>`;
+            }).join('');
+
+            const searchInput = available.length > 10 ? `
+                <input type="text" id="wilaya-search" placeholder="${tx('search', 'Rechercher...')}"
+                    class="app-input" style="font-size:0.85rem;margin-bottom:4px;"
+                    oninput="filterWilayaPicker(this.value)" autocomplete="off">` : '';
+
+            container.innerHTML = `
+                <div style="display:flex;flex-wrap:wrap;gap:6px;min-height:28px;margin-bottom:8px;align-items:center;">
+                    ${chipsHtml}
+                </div>
+                ${available.length > 0 ? `
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                    ${searchInput}
+                    <div style="display:flex;gap:6px;align-items:center;">
+                        <select id="wilaya-picker" class="app-input app-select" style="flex:1;font-size:0.9rem;">
+                            <option value="">${tx('campaign_territory_add','Ajouter une wilaya')}</option>
+                            ${optionsHtml}
+                        </select>
+                        <button type="button" class="app-btn app-btn-small" onclick="addTerritoryChip()">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>` : ''}
+            `;
+        }
+
+        function addTerritoryChip() {
+            const sel = document.getElementById('wilaya-picker');
+            if (!sel || !sel.value) return;
+            const wilayaId = parseInt(sel.value);
+            const wilaya = window.CampaignsManager.allWilayas.find(w => w.id === wilayaId);
+            if (!wilaya) return;
+            window.CampaignsManager.editingTerritories.push({
+                wilaya_id: wilayaId,
+                wilaya_nom_fr: wilaya.nom_fr,
+                wilaya_nom_ar: wilaya.nom_ar,
+            });
+            renderTerritoryEditor();
+        }
+
+        function removeTerritoryChip(wilayaId) {
+            window.CampaignsManager.editingTerritories =
+                window.CampaignsManager.editingTerritories.filter(t => t.wilaya_id !== wilayaId);
+            renderTerritoryEditor();
+        }
+
+        function filterWilayaPicker(searchValue) {
+            const sel = document.getElementById('wilaya-picker');
+            if (!sel) return;
+            const lang = getPageLang();
+            const isAr = lang === 'ar';
+            const q = searchValue.trim().toLowerCase();
+            const usedIds = new Set(window.CampaignsManager.editingTerritories.map(t => t.wilaya_id));
+            const available = (window.CampaignsManager.allWilayas || []).filter(w => !usedIds.has(w.id));
+            sel.innerHTML = `<option value="">${tx('campaign_territory_add','Ajouter une wilaya')}</option>` +
+                available
+                    .filter(w => {
+                        if (!q) return true;
+                        const fr = (w.nom_fr || '').toLowerCase();
+                        const ar = (w.nom_ar || '').toLowerCase();
+                        return fr.includes(q) || ar.includes(q);
+                    })
+                    .map(w => {
+                        const name = isAr ? (w.nom_ar || w.nom_fr) : (w.nom_fr || w.nom_ar);
+                        return `<option value="${w.id}">${escapeHtml(name || String(w.id))}</option>`;
+                    }).join('');
+        }
+
+        // SPA Page Mount - called when page is loaded by the router
+        window.PageMount = function() {
+            const B = window.Backend || {};
+            window.CampaignsManager.isCanManage = B.canManageCampaigns ? B.canManageCampaigns() : false;
+            window.CampaignsManager.isAdmin = B.isAdmin ? B.isAdmin() : false;
+            const me = B.getCurrentUser ? B.getCurrentUser() : null;
+            window.CampaignsManager.currentUserId = me ? me.id : null;
+
+            // Hide "Nouvelle Campagne" header button for non-managers (controleurs, agents)
+            const newCampaignBtn = document.querySelector('.page-actions .app-btn-primary');
+            if (newCampaignBtn) {
+                newCampaignBtn.style.display = window.CampaignsManager.isCanManage ? '' : 'none';
+            }
+            // Hide territory editor section for non-managers
+            const terrSection = document.getElementById('territory-editor-section');
+            if (terrSection) {
+                terrSection.style.display = window.CampaignsManager.isCanManage ? '' : 'none';
+            }
+
+            window.CampaignsManager.onLanguageChanged = function () {
+                renderCampaigns();
+                renderTerritoryEditor();
+                if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                    window.I18n.applyTranslations(document.getElementById('campaigns-container'));
+                }
+            };
+            window.addEventListener('app:language-changed', window.CampaignsManager.onLanguageChanged);
+
+            if (window.renderPageNavButtons && typeof window.renderPageNavButtons === 'function') {
+                window.renderPageNavButtons('page-nav-actions', loadCampaigns);
+            }
+            loadCampaigns();
+            // Refresh stats every 30 seconds
+            window.campaignsRefreshInterval = setInterval(() => {
+                if (window.CampaignsManager && window.CampaignsManager.campaigns) {
+                    window.CampaignsManager.campaigns.forEach(c => loadCampaignStats(c.id));
+                }
+            }, 30000);
+        };
+
+        // Cleanup on page unmount
+        window.PageUnmount = function() {
+            if (window.campaignsRefreshInterval) {
+                clearInterval(window.campaignsRefreshInterval);
+            }
+
+            if (window.CampaignsManager && window.CampaignsManager.onLanguageChanged) {
+                window.removeEventListener('app:language-changed', window.CampaignsManager.onLanguageChanged);
+                window.CampaignsManager.onLanguageChanged = null;
+            }
+        };
+
+        // Close modals on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('campaign-modal').style.display = 'none';
+                document.getElementById('campaign-detail-modal').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

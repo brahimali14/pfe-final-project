@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <!--
+        Production deployment requirements (set at reverse proxy / backend layer):
+        Content-Security-Policy:
+          default-src 'self';
+          script-src 'self' https://unpkg.com;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com;
+          font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com;
+          img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org;
+          connect-src 'self' https://agri-api.ministere.dz;
+        X-Frame-Options: DENY
+        X-Content-Type-Options: nosniff
+        Referrer-Policy: strict-origin
+        Strict-Transport-Security: max-age=31536000
+    -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title data-i18n="page_title_portal">Portail Agricole National</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Font Awesome (local bundle — no internet required) -->
+    <link rel="stylesheet" href="assets/libs/fontawesome/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Amiri:wght@400;700&family=Cairo:wght@300;400;500;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap"
+        rel="stylesheet">
+
+
+    <!-- Chart.js -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script> -->
+
+    <!-- CountUp -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/countup.js/2.8.0/countUp.umd.min.js"></script> -->
+
+    <!-- QR Code -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script> -->
+
+    <!-- html2pdf -->
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script> -->
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="css/main.css">
+
+</head>
+
+<body class="app-shell">
+    <a href="#content" class="skip-link">Passer au contenu principal</a>
+
+    <!-- Splash Screen -->
+
+    <div class="splash-screen" id="splashScreen" aria-live="polite" aria-busy="true" aria-label="Chargement de la plateforme">
+
+                <!-- Vidéo supprimée pour optimisation -->
+                <style>
+                    .splash-video {
+                        display: none;
+                    }
+                    .splash-screen {
+                        background: linear-gradient(135deg, #0B2D1C 0%, #1C4B2D 100%);
+                    }
+                </style>
+
+        <div class="splash-content">
+
+            <div class="splash-logo">
+
+                <i class="fas fa-leaf"></i>
+
+            </div>
+
+            <h1 class="splash-title">
+
+                الجمهورية الجزائرية الديمقراطية الشعبية
+
+            </h1>
+
+            <div class="splash-subtitle">
+
+                وزارة الفلاحة والتنمية الريفية - النظام الوطني للإحصاء الفلاحي 2026
+
+            </div>
+
+            <div class="splash-loader" role="progressbar" aria-label="Progression du chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+
+                <div class="splash-progress" id="splashProgress"></div>
+
+            </div>
+
+            <div class="splash-text" id="splashText" aria-live="polite">
+
+                جاري تحميل النظام الإحصائي الوطني 2026...
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- HEADER -->
+
+    <div id="header"></div>
+
+    <!-- MAIN -->
+
+    <div class="main-container">
+
+        <div id="sidebar"></div>
+
+        <main id="content" tabindex="-1"></main>
+
+    </div>
+
+    <!-- FOOTER -->
+
+    <div id="footer"></div>
+
+    <script>
+        window.APP_CONFIG = window.APP_CONFIG || {};
+        if (!window.APP_CONFIG.apiBase) {
+            var hostname = window.location.hostname;
+            var isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '';
+            // Use the same hostname as frontend to avoid CORS issues with localhost vs 127.0.0.1
+            var apiHostname = hostname === '' ? 'localhost' : hostname;
+            window.APP_CONFIG.apiBase = window.location.origin + '/api';
+        }
+    </script>
+
+    <script src="js/references-config.js"></script>
+    <script src="js/forms-schemas.js"></script>
+    <script src="js/i18n/i18n-fields.js"></script>
+    <script src="js/i18n/i18n-ui.js"></script>
+    <script src="js/i18n/i18n-core.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/utils/i18n-formatters.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/crud.js"></script>
+    <script src="js/crud-table.js"></script>
+    <script src="js/crud-form.js"></script>
+    <script src="js/backend.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
+                window.I18n.applyTranslations(document);
+            }
+        });
+    </script>
+
+</body>
+
+</html>

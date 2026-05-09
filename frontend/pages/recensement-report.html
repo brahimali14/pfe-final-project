@@ -1,0 +1,151 @@
+<div class="content">
+    <div class="page-header">
+        <h2 data-i18n="dossier_detail">Détail du dossier</h2>
+        <p id="report-subtitle" class="page-subtitle">Chargement du rapport...</p>
+    </div>
+
+    <div class="page-action-bar">
+        <div id="page-nav-actions"></div>
+        <div class="page-actions">
+            <button type="button" class="app-btn app-btn-muted" onclick="window.location.hash='recensements'">
+                <i class="fas fa-list"></i>
+                <span data-i18n="recensements">Recensements</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="recensement-report-root" class="table-shell" style="padding:14px;">
+        <div class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></div>
+    </div>
+</div>
+
+<script src="js/recensement-report.js"></script>
+<script>
+(function () {
+    var state = { alive: false, reportData: null };
+
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type) {
+        if (window.UI && typeof window.UI.showToast === 'function') {
+            window.UI.showToast(message, type || 'info');
+        }
+    }
+
+    function getParams() {
+        if (window.RouterUtils && typeof window.RouterUtils.getHashRouteInfo === 'function') {
+            return window.RouterUtils.getHashRouteInfo().params;
+        }
+        var rawHash = window.location.hash.replace('#', '');
+        return new URLSearchParams(rawHash.split('?').slice(1).join('?'));
+    }
+
+    function setSubtitle(text) {
+        var subtitle = document.getElementById('report-subtitle');
+        if (subtitle) subtitle.textContent = text;
+    }
+
+    async function loadReport() {
+        var root = document.getElementById('recensement-report-root');
+        if (!root) return;
+
+        var params = getParams();
+        var recensementId = parseInt(params.get('recensement_id'), 10);
+        var campaignName = params.get('campagne_nom');
+        var exploitationName = params.get('exploitation_nom');
+
+        if (!Number.isFinite(recensementId)) {
+            root.innerHTML = '<div class="table-state-cell error-state">' + esc(window.t ? window.t('dossier_not_found') : 'Dossier non trouvé') + '</div>';
+            setSubtitle(window.t ? window.t('dossier_not_found') : 'Dossier non trouvé');
+            return;
+        }
+
+        root.innerHTML = '<div class="table-state-cell"><i class="fas fa-spinner fa-spin app-spinner-inline"></i></div>';
+
+        try {
+            var reportData = await window.RecensementReport.buildFromApi(recensementId, {
+                campaignName: campaignName,
+                exploitationName: exploitationName
+            });
+
+            if (!state.alive) return;
+            state.reportData = reportData;
+
+            window.RecensementReport.mount(root, reportData, {
+                title: (window.t ? window.t('dossier_detail') : 'Dossier') + ' #' + recensementId,
+                subtitle: '',  // Will be overridden by buildSubtitle logic below
+                showActions: true,
+                showPrint: true,
+                showPdf: true
+            });
+
+            // Build subtitle from resolved meta pairs (campagne + exploitation names)
+            var campagneVal = '';
+            var exploitationVal = '';
+            if (Array.isArray(reportData.meta)) {
+                reportData.meta.forEach(function (p) {
+                    if (!campagneVal && p.label && p.label.toLowerCase().indexOf('campagne') !== -1) campagneVal = p.value;
+                    if (!exploitationVal && p.label && p.label.toLowerCase().indexOf('exploitation') !== -1) exploitationVal = p.value;
+                    // AR keys: الحملة / المستغلة
+                    if (!campagneVal && p.label && p.label.indexOf('الحملة') !== -1) campagneVal = p.value;
+                    if (!exploitationVal && p.label && p.label.indexOf('المستغلة') !== -1) exploitationVal = p.value;
+                });
+            }
+            var subtitleParts = [];
+            if (campagneVal) subtitleParts.push((window.t ? window.t('campaign') : 'Campagne') + ': ' + campagneVal);
+            if (exploitationVal) subtitleParts.push((window.t ? window.t('wizard_exploitation_label') : 'Exploitation') + ': ' + exploitationVal);
+            if (subtitleParts.length) setSubtitle(subtitleParts.join(' • '));
+
+            // Re-render on language change: lang toggle updates DOM translations
+            // but the report DOM needs a full re-resolve + re-render
+            if (state._langHandler) window.removeEventListener('app:language-changed', state._langHandler);
+            state._langHandler = function () {
+                if (!state.alive) return;
+                // Re-resolve with new language
+                var fresh = window.RecensementReport.resolveReportData
+                    ? window.RecensementReport.resolveReportData(reportData._raw)
+                    : reportData;
+                // Re-build subtitle in new language too
+                var cVal = '', eVal = '';
+                if (Array.isArray(fresh.meta)) {
+                    fresh.meta.forEach(function (p) {
+                        if (!cVal && p.label) { if (p.label.toLowerCase().indexOf('campagne') !== -1 || p.label.indexOf('الحملة') !== -1) cVal = p.value; }
+                        if (!eVal && p.label) { if (p.label.toLowerCase().indexOf('exploitation') !== -1 || p.label.indexOf('المستغلة') !== -1) eVal = p.value; }
+                    });
+                }
+                var parts = [];
+                if (cVal) parts.push((window.t ? window.t('campaign') : 'Campagne') + ': ' + cVal);
+                if (eVal) parts.push((window.t ? window.t('wizard_exploitation_label') : 'Exploitation') + ': ' + eVal);
+                if (parts.length) setSubtitle(parts.join(' • '));
+            };
+            window.addEventListener('app:language-changed', state._langHandler);
+        } catch (error) {
+            root.innerHTML = '<div class="table-state-cell error-state">' + esc(error.message || (window.t ? window.t('generic_error') : 'Erreur')) + '</div>';
+            setSubtitle(window.t ? window.t('generic_error') : 'Erreur');
+            showToast(error.message || (window.t ? window.t('generic_error') : 'Erreur'), 'error');
+        }
+    }
+
+    window.PageMount = async function () {
+        state.alive = true;
+        if (window.renderPageNavButtons && typeof window.renderPageNavButtons === 'function') {
+            window.renderPageNavButtons('page-nav-actions', loadReport);
+        }
+        await loadReport();
+    };
+
+    window.PageUnmount = function () {
+        state.alive = false;
+        if (state._langHandler) {
+            window.removeEventListener('app:language-changed', state._langHandler);
+            state._langHandler = null;
+        }
+    };
+})();
+</script>
