@@ -178,7 +178,7 @@
             Api.getCampagnes(),
             Api.getRecensementStatuses(),
             Api.getWilayas(),
-            Api.getCommunes()
+            Api.getCommunes(null, 0, 2000)
         ]);
 
         state.campaigns = Array.isArray(responses[0]) ? responses[0] : [];

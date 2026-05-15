@@ -21,7 +21,7 @@ Usage:
     python seed_data.py --db-url postgresql+psycopg2://user:pass@host/db
 """
 
-import argparse
+import argparse0
 import os
 import random
 from datetime import date, datetime, time, timedelta
@@ -64,7 +64,9 @@ def _load_db_url_from_env() -> str:
 
 DEFAULT_DB_URL = _load_db_url_from_env()
 SEED_EMAIL_DOMAIN = "agri.dz"
-DEFAULT_PASSWORD = "SeedPass#2024!"
+DEFAULT_PASSWORD = os.getenv("SEED_DEFAULT_PASSWORD")
+if not DEFAULT_PASSWORD:
+    raise RuntimeError("SEED_DEFAULT_PASSWORD environment variable not set. Add it to backend/.env")
 
 # Five wilayas used for the seed dataset
 SEED_WILAYA_CODES = ["09", "16", "19", "25", "42"]

@@ -21,7 +21,8 @@ def seed_communes():
         props = feat.get("properties", {})
         gid1 = props.get("GID_1", "")
         nom_fr = props.get("NAME_2", "").strip()
-        nom_ar = props.get("NL_NAME_2")
+        nom_ar_raw = props.get("NL_NAME_2")
+        nom_ar = nom_ar_raw if nom_ar_raw and nom_ar_raw.strip() not in ("NA", "N/A", "", "None") else None
         
         m = re.search(r"\.(\d+)_", gid1)
         if not m:

@@ -54,14 +54,14 @@ function syncLoginButtonState() {
     var icon = loginBtn.querySelector('i');
     if (hasValidAccessToken()) {
         loginBtn.href = 'master.html#dashboard';
-        if (icon) icon.className = 'fas fa-chart-line';
+        if (icon) { icon.className = ''; icon.setAttribute('data-lucide', 'chart-line'); }
         if (label) {
             label.dataset.i18n = 'dashboard';
             label.textContent = window.t ? window.t('dashboard') : (currentLang === 'ar' ? 'لوحة التحكم' : 'Dashboard');
         }
     } else {
         loginBtn.href = 'login.html';
-        if (icon) icon.className = 'fas fa-user';
+        if (icon) { icon.className = ''; icon.setAttribute('data-lucide', 'user'); }
         if (label) {
             label.dataset.i18n = 'login';
             label.textContent = window.t ? window.t('login') : (currentLang === 'ar' ? 'تسجيل الدخول' : 'Connexion');
@@ -193,7 +193,8 @@ function toggleChat() {
     if (btn) {
         const icon = btn.querySelector('i');
         if (icon) {
-            icon.className = chatOpen ? 'fas fa-times' : 'fas fa-comment-dots';
+            icon.className = '';
+            icon.setAttribute('data-lucide', chatOpen ? 'x' : 'message-circle');
         }
     }
 

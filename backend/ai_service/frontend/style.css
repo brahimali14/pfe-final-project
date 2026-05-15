@@ -1,0 +1,58 @@
+:root {
+    --agro-green: #2d6a4f;
+}
+
+/* فقاعة النظام */
+.bot-bubble {
+    background-color: white;
+    border: 1px solid #f3f4f6;
+    border-radius: 1rem;
+    border-bottom-left-radius: 0;
+    padding: 0.75rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    max-width: 85%;
+    color: #1f2937;
+    overflow: hidden;
+    min-width: 0;
+    word-break: break-word;
+}
+
+/* فقاعة المستخدم */
+.user-bubble {
+    background-color: var(--agro-green);
+    color: white;
+    border-radius: 1rem;
+    border-bottom-right-radius: 0;
+    padding: 0.75rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    max-width: 85%;
+    overflow: hidden;
+    min-width: 0;
+    word-break: break-word;
+}
+
+/* أنيميشن النقاط */
+.typing-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #16a34a;
+    border-radius: 9999px;
+    animation: bounce 1s infinite;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.hidden {
+    display: none;
+}

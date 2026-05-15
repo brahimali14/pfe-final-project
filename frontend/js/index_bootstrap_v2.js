@@ -62,7 +62,7 @@
         if (isAuthenticated) {
             if (loginBtn) {
                 loginBtn.href = 'master.html#dashboard';
-                loginBtn.querySelector('i').className = 'fas fa-chart-line';
+                loginBtn.querySelector('i').className = ''; loginBtn.querySelector('i').setAttribute('data-lucide', 'chart-line');
                 const label = loginBtn.querySelector('[data-i18n]');
                 if (label) {
                     label.dataset.i18n = 'dashboard';

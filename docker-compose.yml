@@ -15,7 +15,7 @@ services:
     environment:
       POSTGRES_DB: agriculture_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "ali asslawi"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     # H-2: Map port to host for pgAdmin
     ports:
       - "5433:5432"
@@ -26,6 +26,22 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@agri.dz
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
 
   redis:
     image: redis:7-alpine
@@ -47,7 +63,7 @@ services:
     env_file: ./backend/.env
     environment:
       APP_ENV: development
-      DATABASE_URL: postgresql+psycopg2://postgres:ali%20asslawi@db:5432/agriculture_db
+      DATABASE_URL: ${BACKEND_DATABASE_URL}
       REDIS_HOST: redis
     ports:
       - "8000:8000"
@@ -68,6 +84,38 @@ services:
       retries: 3
       start_period: 40s
 
+  ai-service:
+    build:
+      context: ./backend/ai_service
+    restart: unless-stopped
+    env_file: ./backend/ai_service/.env
+    environment:
+      DATABASE_URL: ${AI_DATABASE_URL}
+      OLLAMA_URL: http://ollama:11434/api/generate
+    expose:
+      - "8001"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/health')\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    expose:
+      - "11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # Pull model on first run (or use docker exec later)
+    # Run: docker compose exec ollama ollama pull qwen2.5-coder:7b-instruct
+
   frontend:
     image: nginx:1.25-alpine
     restart: unless-stopped
@@ -82,6 +130,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+      ai-service:
+        condition: service_started
     # H-3: Frontend health check (HTTP — BusyBox wget does not support HTTPS)
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
@@ -91,6 +141,7 @@ services:
       start_period: 20s
 
 volumes:
+  ollama_data:
   pgdata:
+  pgadmin_data:
   backups:
-

@@ -12,7 +12,7 @@ let currentUser  = null;
 let _authReady   = false;   // set to true once initAuth() resolves — guards premature routing
 const pageCache       = {};
 const componentsCache = {};
-const NO_CACHE_PAGES = new Set(['sig-map']);
+const NO_CACHE_PAGES = new Set(['sig-map', 'dashboard']);
 
 // ===============================
 // ROLE CONSTANTS — single source of truth for role names in the frontend.
@@ -33,7 +33,7 @@ const _MONITORING  = [ROLES.ADMIN, ROLES.SUPERVISOR];
 // `roles`: if set, the menu item is only shown to users with at least one matching role.
 // Pages without a `roles` field are visible to every authenticated user.
 const PAGES = [
-    { id: "dashboard",          ar: "الرئيسية",         fr: "Tableau de bord",  icon: "fas fa-tachometer-alt" },
+    { id: "dashboard",          ar: "الرئيسية",         fr: "Tableau de bord",  icon: "fas fa-gauge"          },
     { id: "campaigns-manager",  ar: "حملات الإحصاء",    fr: "Campagnes",        icon: "fas fa-calendar-alt"   },
     { id: "exploitants",        ar: "المستغلون",         fr: "Exploitants",      icon: "fas fa-users"          },
     { id: "exploitations",      ar: "المستغلات",         fr: "Exploitations",    icon: "fas fa-tractor"        },
@@ -102,7 +102,9 @@ let currentRouteRequest = 0;
 async function initAuth() {
     try {
         currentUser = await Api.getMe(true, { silent: true });
+        window.currentUser = currentUser;
         _authReady = true;
+        document.dispatchEvent(new Event('authReady'));
         return true;
     } catch {
         window.location.href = "login.html";
@@ -335,7 +337,7 @@ function generateMenu() {
         const item = document.createElement('div');
         item.className = 'menu-item';
         item.dataset.page = p.id;
-        item.onclick = () => navigate(p.id);
+        item.onclick = p.url ? () => { window.location.href = p.url; } : () => navigate(p.id);
         item.innerHTML = `
             <i class="${p.icon}"></i>
             <span class="lang-ar">${p.ar}</span>

@@ -428,6 +428,10 @@
         edit_user: { fr: 'Modifier utilisateur', ar: 'تعديل مستخدم' },
         map_load_error: { fr: 'Erreur chargement carte SIG', ar: 'خطأ أثناء تحميل خريطة SIG' },
 
+        weather_loading: { fr: 'Chargement météo...', ar: 'جاري تحميل الطقس...' },
+        weather_unavailable: { fr: 'Météo indisponible', ar: 'الطقس غير متاح' },
+        weather_current_title: { fr: 'Météo actuelle', ar: 'الطقس الحالي' },
+
         remember_me: { fr: 'Se souvenir de moi', ar: 'تذكرني' },
         welcome_back: { fr: 'Bon retour !', ar: 'مرحبا بعودتك' },
         login_subtitle: { fr: 'Entrez vos identifiants pour acceder a la plateforme', ar: 'أدخل بياناتك للوصول إلى المنصة الفلاحية' },

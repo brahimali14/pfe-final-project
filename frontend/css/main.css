@@ -23,7 +23,7 @@ body {
 .skip-link {
     position: absolute;
     top: -48px;
-    left: 16px;
+    inset-inline-start: 16px;
     padding: 10px 16px;
     border-radius: 999px;
     background: #1C4B2D;
@@ -255,14 +255,16 @@ nav a:hover {
     box-shadow: 0 10px 40px rgba(212, 175, 55, 0.5);
 }
 
-.theme-toggle .fa-sun {
+.theme-toggle .fa-sun,
+.theme-toggle [data-lucide="sun"] {
     color: #D4AF37;
-    margin-left: 5px;
+    margin-inline-end: 5px;
 }
 
-.theme-toggle .fa-moon {
+.theme-toggle .fa-moon,
+.theme-toggle [data-lucide="moon"] {
     color: #1C4B2D;
-    margin-right: 5px;
+    margin-inline-start: 5px;
 }
 
 .theme-toggle-ball {
@@ -272,14 +274,14 @@ nav a:hover {
     background: linear-gradient(135deg, #D4AF37, #f5e6a0);
     border-radius: 50%;
     top: 2px;
-    left: 2px;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    inset-inline-start: 2px;
+    transition: inset-inline-start 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     z-index: 1;
 }
 
 .theme-toggle.light .theme-toggle-ball {
-    transform: translateX(30px);
+    inset-inline-start: calc(100% - 26px);
     background: linear-gradient(135deg, #1C4B2D, #2E6B3E);
 }
 
@@ -349,7 +351,7 @@ html[dir="rtl"] .menu-item::before {
 }
 
 .menu-badge {
-    margin-right: auto;
+    margin-inline-start: auto;
     background: rgba(212, 175, 55, 0.2);
     padding: 2px 10px;
     border-radius: 30px;
@@ -579,7 +581,7 @@ html[dir="rtl"] .page-action-bar #page-nav-actions {
     color: #1C4B2D;
     opacity: 0.6;
     font-weight: normal;
-    margin-right: auto;
+    margin-inline-start: auto;
     font-size: 12px;
 }
 
@@ -1343,7 +1345,7 @@ html[dir="rtl"] .pagination-bar {
 
 .public-map-notice {
     position: absolute;
-    left: 16px;
+    inset-inline-start: 16px;
     bottom: 16px;
     z-index: 500;
     padding: 10px 12px;
@@ -1900,7 +1902,7 @@ body.rtl {
     color: rgba(212, 175, 55, 0.1);
     position: absolute;
     top: -20px;
-    right: 20px;
+    inset-inline-end: 20px;
     transition: all 0.6s;
     pointer-events: none;
     z-index: 0;
@@ -2110,7 +2112,7 @@ body.rtl {
 
 .form-group label {
     position: absolute;
-    left: 1.5rem;
+    inset-inline-start: 1.5rem;
     top: 1.2rem;
     color: rgba(28, 75, 45, 0.5);
     transition: all 0.3s;
@@ -2150,7 +2152,7 @@ body.rtl {
 .chatbot-fab {
     position: fixed;
     bottom: 2.5rem;
-    right: 2.5rem;
+    inset-inline-end: 2.5rem;
     z-index: 8000;
     display: flex;
     flex-direction: column;
@@ -2207,7 +2209,7 @@ body.rtl {
 .chatbot-window {
     position: fixed;
     bottom: 9rem;
-    right: 2.5rem;
+    inset-inline-end: 2.5rem;
     width: 400px;
     max-width: 95vw;
     height: 600px;
@@ -2239,7 +2241,7 @@ body.rtl {
 }
 
 .chat-close {
-    margin-left: auto;
+    margin-inline-start: auto;
     background: none;
     border: none;
     color: white;
@@ -2913,7 +2915,7 @@ body.rtl .input-group label i {
 .card-title small {
     font-size: 14px;
     color: #D4AF37;
-    margin-right: 10px;
+    margin-inline-end: 10px;
     opacity: 0.9;
 }
 
@@ -3229,8 +3231,7 @@ body.rtl .input-group label i {
 }
 
 [dir="rtl"] .field-label small {
-    margin-left: 0;
-    margin-right: auto;
+    margin-inline-start: auto;
 }
 
 .menu-item span,
@@ -5836,4 +5837,27 @@ from {
         justify-content: center;
     }
 
+}
+
+/* ==============================
+   Lucide icon overrides
+   ============================== */
+.lucide-icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    stroke-width: 1.5;
+}
+.lucide-spin {
+    animation: lucide-spin 2s linear infinite;
+}
+@keyframes lucide-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+i[data-lucide] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
 }

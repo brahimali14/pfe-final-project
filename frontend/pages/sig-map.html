@@ -23,6 +23,14 @@
         <div id="sig-role-badge" class="sig-role-badge sig-hidden"></div>
     </div>
 
+    <div id="sig-weather-bar" class="sig-weather-bar sig-hidden">
+        <span class="sig-wb-icon" id="sig-wb-icon">🌡️</span>
+        <div class="sig-wb-content">
+            <div class="sig-wb-location" id="sig-wb-location">—</div>
+            <div class="sig-wb-data" id="sig-wb-data"><span class="sig-wb-loading">Chargement météo...</span></div>
+        </div>
+    </div>
+
     <div class="sig-panel">
         <h4 data-i18n="exploitations">Exploitations</h4>
         <div id="sig-exploitation-list" class="sig-exploitation-list"></div>
@@ -125,6 +133,68 @@
 .sig-popup-btn.primary { background: #1570ef; color: #fff; border-color: #1570ef; }
 .sig-popup-btn.primary:hover { background: #175cd3; }
 
+.sig-popup-weather {
+    margin-top: 8px;
+    padding: 6px 8px;
+    background: linear-gradient(135deg, #e8f5e9, #f0faf1);
+    border-radius: 6px;
+    border: 1px solid rgba(28, 84, 51, 0.1);
+}
+.sig-popup-wx-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #1c5433;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+}
+.sig-popup-wx-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    font-weight: 600;
+    color: #333;
+}
+.sig-popup-wx-row span {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+
+/* Weather bar */
+.sig-weather-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: linear-gradient(135deg, #0f3320, #1c5433);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+.sig-weather-bar.sig-hidden { display: none !important; }
+.sig-wb-icon { font-size: 1.5rem; flex-shrink: 0; }
+.sig-wb-content { flex: 1; min-width: 0; }
+.sig-wb-location { color: #f5c542; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.sig-wb-data { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.sig-wb-data > span {
+    background: rgba(255,255,255,0.1);
+    padding: 1px 7px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.sig-wb-data > .sig-wb-temp { background: rgba(212, 175, 55, 0.25); color: #f5c542; }
+.sig-wb-loading { color: rgba(255,255,255,0.5); font-size: 11px; animation: sigWbBlink 1.4s ease infinite; }
+@keyframes sigWbBlink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
 /* Offline / degraded tile banner */
 .sig-offline-banner {
     position: absolute;
@@ -178,6 +248,7 @@
     var viewportRequestSeq = 0;
     var wilayaLoadRetryDone = false;
     var alive = false;
+    var lastWeatherLatLng = null;
 
     function disposeMap(){
         if (invalidateTimer) {
@@ -471,14 +542,25 @@
                 selectedExploitationId = id;
                 applyMarkerHighlight();
                 populateExploitationList(filteredFeatures);
-                // A-13: fetch exploitant name on demand and refresh popup content
+                // A-13: fetch exploitant name + weather on demand
                 var expId = normalizeId(props.exploitant_id);
-                if (expId !== null && exploitantNameById[expId] === undefined) {
-                    fetchExploitantName(expId).then(function (name) {
+                var latlng = marker.getLatLng();
+                fetchWeatherForPopup(latlng.lat, latlng.lng).then(function (wx) {
+                    var pName = exploitantNameById[expId];
+                    if (pName === undefined) {
+                        fetchExploitantName(expId).then(function (name) {
+                            if (marker.isPopupOpen && marker.isPopupOpen()) {
+                                marker.setPopupContent(buildPopupHtmlWithWeather(props, name, wx));
+                            }
+                        });
+                    } else {
                         if (marker.isPopupOpen && marker.isPopupOpen()) {
-                            marker.setPopupContent(buildPopupHtml(props, name));
+                            marker.setPopupContent(buildPopupHtmlWithWeather(props, pName, wx));
                         }
-                    });
+                    }
+                });
+                if (expId !== null && exploitantNameById[expId] === undefined) {
+                    fetchExploitantName(expId);
                 }
             });
 
@@ -873,6 +955,56 @@
         }
     }
 
+    async function updateWeatherBar(lat, lng, locationName) {
+        var bar = document.getElementById('sig-weather-bar');
+        var icon = document.getElementById('sig-wb-icon');
+        var loc = document.getElementById('sig-wb-location');
+        var data = document.getElementById('sig-wb-data');
+        if (!bar || !icon || !loc || !data) return;
+        bar.classList.remove('sig-hidden');
+        loc.textContent = locationName || '—';
+        var t = window.t || function (k, fb) { return fb || k; };
+        data.innerHTML = '<span class="sig-wb-loading">' + t('weather_loading', 'Chargement météo...') + '</span>';
+        lastWeatherLatLng = { lat: lat, lng: lng };
+        try {
+            var wx = await fetch('/api/climat/actuel?lat=' + lat + '&lon=' + lng, { method: 'GET' });
+            if (!wx.ok) throw new Error('HTTP ' + wx.status);
+            var json = await wx.json();
+            icon.textContent = json.icon || '🌡️';
+            data.innerHTML =
+                '<span class="sig-wb-temp">' + (json.temperature != null ? json.temperature + '°C' : '—') + '</span>' +
+                '<span>💧 ' + (json.humidity != null ? json.humidity + '%' : '—') + '</span>' +
+                '<span>🌬️ ' + (json.wind_speed != null ? json.wind_speed + ' km/h' : '—') + '</span>' +
+                (json.description ? '<span>' + json.description + '</span>' : '');
+        } catch (e) {
+            data.innerHTML = '<span style="color:#f99;font-size:11px">' + t('weather_unavailable', 'Météo indisponible') + '</span>';
+        }
+    }
+
+    async function fetchWeatherForPopup(lat, lng) {
+        try {
+            var wx = await fetch('/api/climat/actuel?lat=' + lat + '&lon=' + lng, { method: 'GET' });
+            if (!wx.ok) return null;
+            return await wx.json();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function buildPopupHtmlWithWeather(props, exploitantName, wx) {
+        var baseHtml = buildPopupHtml(props, exploitantName);
+        if (wx) {
+            var wxHtml = '<div class="sig-popup-weather"><div class="sig-popup-wx-title">🌡️ ' + (window.t ? window.t('weather_current_title') : 'Météo actuelle') + '</div>' +
+                '<div class="sig-popup-wx-row">' +
+                '<span>' + (wx.icon || '🌡️') + ' ' + (wx.temperature != null ? wx.temperature + '°C' : '—') + '</span>' +
+                '<span>💧 ' + (wx.humidity != null ? wx.humidity + '%' : '—') + '</span>' +
+                '<span>🌬️ ' + (wx.wind_speed != null ? wx.wind_speed + ' km/h' : '—') + '</span>' +
+                '</div></div>';
+            return baseHtml + wxHtml;
+        }
+        return baseHtml;
+    }
+
     // A-12: SIG navigation helpers (contextual action menu)
     window.SIGNav = {
         goExploitation: function (id) {
@@ -963,8 +1095,18 @@
                 var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
                 if (id === wilayaId) {
                     fitLayerBounds(layer, 9);
+                    var bounds = layer.getBounds && layer.getBounds();
+                    if (bounds && bounds.isValid && bounds.isValid()) {
+                        var c = bounds.getCenter();
+                        var sel = document.getElementById('sig-wilaya');
+                        var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+                        updateWeatherBar(c.lat, c.lng, label.replace(/^\d+\s*-\s*/, ''));
+                    }
                 }
             });
+        } else {
+            var bar = document.getElementById('sig-weather-bar');
+            if (bar) bar.classList.add('sig-hidden');
         }
 
         loadCommunesForWilaya(wilayaId)
@@ -986,6 +1128,13 @@
                 var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
                 if (id === selectedCommuneId) {
                     fitLayerBounds(layer, 12);
+                    var bounds = layer.getBounds && layer.getBounds();
+                    if (bounds && bounds.isValid && bounds.isValid()) {
+                        var c = bounds.getCenter();
+                        var sel = document.getElementById('sig-commune');
+                        var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+                        updateWeatherBar(c.lat, c.lng, label);
+                    }
                 }
             });
         }
@@ -1019,6 +1168,8 @@
 
         var wilayaSel = document.getElementById('sig-wilaya');
         if (wilayaSel) wilayaSel.value = '';
+        var bar = document.getElementById('sig-weather-bar');
+        if (bar) bar.classList.add('sig-hidden');
 
         loadCommunesForWilaya(null)
             .then(function () {

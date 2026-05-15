@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.routing import APIRoute
 from app.core.rbac import PRIVILEGED_ROLES
 from app.dependencies.auth import require_roles
-from app.routers import logs_router
+from app.routers import logs_router, climate_router
 from app.routers import audit_router
 from app.routers import anomaly_router
 from app.routers import login_monitoring_router
@@ -54,6 +54,7 @@ for _mod in _reference_modules:
 # ---------------------------------------------------------------------------
 public_api_router = APIRouter()
 public_api_router.include_router(logs_router.router)
+public_api_router.include_router(climate_router.router)
 
 
 # ---------------------------------------------------------------------------

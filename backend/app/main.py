@@ -18,6 +18,18 @@ from app.routers import auth_router
 from app.core.config import settings
 from app.core.logging import setup_logging
 
+# Dashboard (AgriDash — Group 9) read-only analytics
+from app.dashboard.routers import (
+    overview as dash_overview,
+    cultures as dash_cultures,
+    cheptel as dash_cheptel,
+    irrigation as dash_irrigation,
+    infrastructure as dash_infrastructure,
+    exploitants as dash_exploitants,
+    recensement as dash_recensement,
+    metadata as dash_metadata,
+)
+
 
 
 setup_logging()
@@ -94,6 +106,17 @@ app.include_router(
     prefix=settings.API_PREFIX,
     dependencies=[Depends(get_current_user)],
 )
+
+# Dashboard (AgriDash — Group 9) read-only analytics at /api/v1/dashboard/*
+_DASH_PREFIX = "/api/v1/dashboard"
+app.include_router(dash_overview.router, prefix=_DASH_PREFIX)
+app.include_router(dash_cultures.router, prefix=_DASH_PREFIX)
+app.include_router(dash_cheptel.router, prefix=_DASH_PREFIX)
+app.include_router(dash_irrigation.router, prefix=_DASH_PREFIX)
+app.include_router(dash_infrastructure.router, prefix=_DASH_PREFIX)
+app.include_router(dash_exploitants.router, prefix=_DASH_PREFIX)
+app.include_router(dash_recensement.router, prefix=_DASH_PREFIX)
+app.include_router(dash_metadata.router, prefix=_DASH_PREFIX)
 
 
 # ---------------------------------------------------------------------------

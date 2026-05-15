@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro-AI Widget</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>">
+    <link rel="stylesheet" href="/ai/static/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        // Check if Chart.js loaded
+        window.addEventListener('load', function() {
+            if (typeof Chart === 'undefined') {
+                console.error('Chart.js failed to load!');
+                // Try loading from alternate CDN
+                var s = document.createElement('script');
+                s.src = 'https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js';
+                document.head.appendChild(s);
+            } else {
+                console.log('Chart.js loaded successfully');
+            }
+        });
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        .hidden { display: none !important; }
+        #chat-window { transition: all 0.3s; }
+        #chat-window.expanded {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 92vw;
+            height: 92vh;
+            max-width: 900px;
+            max-height: 700px;
+            z-index: 9999;
+        }
+        #chat-window.expanded canvas { width: 100% !important; max-width: 400px !important; height: auto !important; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <div class="flex items-start justify-center min-h-screen bg-gray-100 p-2 sm:p-4" dir="ltr">
+        <button id="bubble-btn" class="hidden">
+        </button>
+
+        <div id="chat-window" class="flex flex-col h-[95vh] w-full max-w-[550px] bg-white shadow-2xl rounded-2xl border border-gray-200 overflow-hidden">
+            <header class="bg-[#2d6a4f] p-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A8 8 0 0 0 3 12c0 7-3 11-8 15l1-3z"></path><path d="M3 12a8 8 0 0 0 8 8c5-1 9-6 9-12l-3-1z"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm">Agro-AI Assistant</h1>
+                        <p class="text-[10px] opacity-80">Agricultural Decision Support</p>
+                    </div>
+                </div>
+                <div class="flex gap-1">
+                    <button id="clear-btn" title="Clear chat" class="hover:bg-white/20 p-1 rounded-full" onclick="clearAllMessages()">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </button>
+                    <button id="expand-btn" class="hover:bg-white/20 p-1 rounded-full">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                    </button>
+                    <button id="close-btn" class="hidden"></button>
+                </div>
+            </header>
+
+            <main id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                <div class="flex justify-start">
+                    <div class="bg-gray-200 px-3 py-2 rounded-lg max-w-[80%]">
+                        <p class="text-xs">Welcome! Ask about agricultural data. Try: "farms by wilaya"</p>
+                    </div>
+                </div>
+            </main>
+
+            <div id="loading" class="hidden p-4 bg-gray-50">
+                <div class="flex items-center gap-2">
+                    <div class="flex gap-1">
+                        <div class="w-2 h-2 bg-green-600 rounded-full animate-bounce"></div>
+                        <div class="w-2 h-2 bg-green-600 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                        <div class="w-2 h-2 bg-green-600 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+                    </div>
+                    <span class="text-xs text-gray-500">جارٍ المعالجة... قد يستغرق هذا بضع ثوان</span>
+                </div>
+            </div>
+
+            <footer class="p-3 bg-white border-t">
+                <form id="chat-form" class="flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Ask..." class="flex-1 p-2.5 bg-gray-100 border-none rounded-xl text-sm outline-none">
+                    <button type="submit" class="bg-[#2d6a4f] text-white p-2.5 rounded-xl hover:bg-[#1b4332]">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2L15 22L11 13L2 22L2"></path></svg>
+                    </button>
+                </form>
+            </footer>
+        </div>
+    </div>
+
+    <script src="/ai/static/script.js" defer></script>
+</body>
+</html>
