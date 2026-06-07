@@ -10,23 +10,9 @@ const IrrigationPage = (() => {
      * Helper to safely update KPI element text content and dynamic labels
      */
     const updateKpi = (elementId, item, lang) => {
-        const valueElement = document.getElementById(elementId);
-        if (valueElement) {
-            const value = lang === 'ar' ? item.value_ar : item.value_fr;
-            valueElement.textContent = value !== null && value !== undefined ? value : '';
-            
-            const card = valueElement.closest('.stat-card');
-            if (card) {
-                card.style.borderLeft = 'none';
-
-                // BUG-06: Sync labels from API response
-                const labelEl = card.querySelector('.stat-label');
-                if (labelEl && item.label_fr) {
-                    labelEl.setAttribute('data-fr', item.label_fr);
-                    labelEl.setAttribute('data-ar', item.label_ar || item.label_fr);
-                    labelEl.textContent = lang === 'ar' ? (item.label_ar || item.label_fr) : item.label_fr;
-                }
-            }
+        const el = document.getElementById(elementId);
+        if (el) {
+            el.textContent = (lang === 'ar' ? item.value_ar : item.value_fr) ?? '';
         }
     };
 
@@ -174,23 +160,23 @@ const IrrigationPage = (() => {
             </div>
             <div class="g9-stats-grid">
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-irrigation-1">—</div><div class="g9-kpi-icon"><i class="fas fa-water"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-irrigation-1">—</div>
                     <div class="g9-kpi-label" data-fr="Surface Irriguée" data-ar="مساحة مسقية">${lang === 'ar' ? 'مساحة مسقية' : 'Surface Irriguée'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-irrigation-2">—</div><div class="g9-kpi-icon"><i class="fas fa-chart-line"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-irrigation-2">—</div>
                     <div class="g9-kpi-label" data-fr="% SAU Irriguée" data-ar="% مساحة مسقية">${lang === 'ar' ? '% مساحة مسقية' : '% SAU Irriguée'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-irrigation-3">—</div><div class="g9-kpi-icon"><i class="fas fa-tint"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-irrigation-3">—</div>
                     <div class="g9-kpi-label" data-fr="% Drip" data-ar="% تقطير">${lang === 'ar' ? '% تقطير' : '% Drip'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-irrigation-4">—</div><div class="g9-kpi-icon"><i class="fas fa-warehouse"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-irrigation-4">—</div>
                     <div class="g9-kpi-label" data-fr="Total Ouvrages" data-ar="إجمالي المنشآت">${lang === 'ar' ? 'إجمالي المنشآت' : 'Total Ouvrages'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-irrigation-5">—</div><div class="g9-kpi-icon"><i class="fas fa-tractor"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-irrigation-5">—</div>
                     <div class="g9-kpi-label" data-fr="Fermes Irriguées" data-ar="مزارع مسقية">${lang === 'ar' ? 'مزارع مسقية' : 'Fermes Irriguées'}</div>
                 </div>
             </div>

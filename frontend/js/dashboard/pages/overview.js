@@ -7,23 +7,9 @@ const OverviewPage = (() => {
      * Helper to safely update KPI element text content and dynamic labels
      */
     const updateKpi = (elementId, item, lang) => {
-        const valueElement = document.getElementById(elementId);
-        if (valueElement) {
-            const value = lang === 'ar' ? item.value_ar : item.value_fr;
-            valueElement.textContent = value !== null && value !== undefined ? value : '';
-
-            const card = valueElement.closest('.stat-card');
-            if (card) {
-                card.style.borderLeft = 'none';
-
-                // BUG-06: Sync labels from API response
-                const labelEl = card.querySelector('.stat-label');
-                if (labelEl && item.label_fr) {
-                    labelEl.setAttribute('data-fr', item.label_fr);
-                    labelEl.setAttribute('data-ar', item.label_ar || item.label_fr);
-                    labelEl.textContent = lang === 'ar' ? (item.label_ar || item.label_fr) : item.label_fr;
-                }
-            }
+        const el = document.getElementById(elementId);
+        if (el) {
+            el.textContent = (lang === 'ar' ? item.value_ar : item.value_fr) ?? '';
         }
     };
 
@@ -85,44 +71,34 @@ const OverviewPage = (() => {
 
     const _buildHTML = (lang) => {
         const kpis = [
-            { id: 'kpi-overview-1', label_fr: 'Total Exploitations', label_ar: 'إجمالي المستثمرات', icon: 'fas fa-tractor' },
-            { id: 'kpi-overview-2', label_fr: 'Total Exploitants', label_ar: 'إجمالي الفلاحين', icon: 'fas fa-users' },
-            { id: 'kpi-overview-3', label_fr: 'SAU Totale (Ha)', label_ar: 'المساحة الزراعية (هكتار)', icon: 'fas fa-seedling' },
-            { id: 'kpi-overview-4', label_fr: '% Surface Irriguée', label_ar: '% مساحة مسقية', icon: 'fas fa-water' },
-            { id: 'kpi-overview-5', label_fr: 'Taux Recensement', label_ar: 'نسبة الإحصاء', icon: 'fas fa-chart-line' },
-            { id: 'kpi-overview-6', label_fr: '% Exploitantes Agricoles', label_ar: '% مستثمرات فلاحية', icon: 'fas fa-seedling' },
-            { id: 'kpi-overview-7', label_fr: 'Campagnes statistiques', label_ar: 'الحملات الإحصائية', icon: 'fas fa-calendar-check' },
-            { id: 'kpi-overview-8', label_fr: 'Ovins', label_ar: 'الأغنام', icon: 'fas fa-paw' },
+            { id: 'kpi-overview-1', label_fr: 'Total Exploitations', label_ar: 'إجمالي المستثمرات' },
+            { id: 'kpi-overview-2', label_fr: 'Total Exploitants', label_ar: 'إجمالي الفلاحين' },
+            { id: 'kpi-overview-3', label_fr: 'SAU Totale (Ha)', label_ar: 'المساحة الزراعية (هكتار)' },
+            { id: 'kpi-overview-4', label_fr: '% Surface Irriguée', label_ar: '% مساحة مسقية' },
+            { id: 'kpi-overview-5', label_fr: 'Taux Recensement', label_ar: 'نسبة الإحصاء' },
+            { id: 'kpi-overview-6', label_fr: '% Exploitantes Agricoles', label_ar: '% مستثمرات فلاحية' },
+            { id: 'kpi-overview-7', label_fr: 'Campagnes statistiques', label_ar: 'الحملات الإحصائية' },
+            { id: 'kpi-overview-8', label_fr: 'Ovins', label_ar: 'الأغنام' },
         ];
 
-        const iconPos = lang === 'ar' ? 'left:16px;' : 'right:16px;';
         const renderKpiCard = (k) => `
-            <div class="stat-card" style="padding:16px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,0.05); flex:1; min-width:200px; position:relative;">
-                <i class="${k.icon}" style="position:absolute; top:16px; ${iconPos} font-size:24px; color:rgba(212,175,55,0.4);"></i>
-                <div class="g9-kpi-header"><div class="g9-kpi-value" id="${k.id}" style="font-size:24px; margin-bottom:4px; font-weight:700;">—</div><div class="g9-kpi-icon"><i class="fas fa-chart-line"></i></div></div>
-                <div class="g9-kpi-label" style="font-size:12px; color:var(--text-secondary);" data-fr="${k.label_fr}" data-ar="${k.label_ar}">
+            <div class="g9-kpi-card">
+                <div class="g9-kpi-value" id="${k.id}">—</div>
+                <div class="g9-kpi-label" data-fr="${k.label_fr}" data-ar="${k.label_ar}">
                     ${lang === 'ar' ? k.label_ar : k.label_fr}
                 </div>
             </div>`;
 
         return `
-        <!-- Section group card (KPIs) -->
         <div class="stat-card g9-section-group" style="padding:20px 24px; margin-bottom:24px;">
             <div style="border-bottom:2px solid rgba(212,175,55,0.3); padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-end;">
                 <h3 style="color:var(--primary-dark); font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin:0;"
                     data-fr="INDICATEURS CLÉS" data-ar="المؤشرات الرئيسية">${lang === 'ar' ? 'المؤشرات الرئيسية' : 'INDICATEURS CLÉS'}</h3>
                 <span id="implicit-campaign-note" style="font-size:12px; color:var(--text-secondary); font-style:italic;"></span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:16px;">
-                <div style="display:flex; flex-wrap:wrap; gap:16px;">
-                    ${kpis.slice(0, 4).map(renderKpiCard).join('')}
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:16px;">
-                    ${kpis.slice(4, 8).map(renderKpiCard).join('')}
-                </div>
+            <div class="g9-stats-grid">
+                ${kpis.map(renderKpiCard).join('')}
             </div>
-        </div>
-
         </div>`;
     };
 

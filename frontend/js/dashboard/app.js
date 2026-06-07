@@ -109,6 +109,71 @@ const App = (() => {
         const style = document.createElement('style');
         style.id = 'g9-dashboard-styles';
         style.textContent = `
+            /* ── Filter action buttons ── */
+            .g9-filter-actions {
+                display: flex;
+                gap: 12px;
+                flex-shrink: 0;
+            }
+            .g9-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-family: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                border: none;
+                border-radius: 50px;
+                padding: 12px 24px;
+                transition: all 0.3s;
+            }
+            .g9-btn-primary {
+                background: var(--primary);
+                color: white;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            .g9-btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 12px rgba(28,75,45,0.2);
+            }
+            .g9-btn-outline {
+                background: transparent;
+                color: var(--primary);
+                border: 2px solid var(--primary);
+                padding: 10px 24px;
+            }
+            .g9-btn-outline:hover {
+                background: rgba(28,75,45,0.05);
+            }
+            .g9-action-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-family: inherit;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                border-radius: 50px;
+                padding: 8px 16px;
+                transition: all 0.3s;
+            }
+            .g9-action-btn-outline {
+                background: transparent;
+                border: 2px solid var(--primary);
+                color: var(--primary);
+            }
+            .g9-action-btn-outline:hover {
+                background: rgba(28,75,45,0.08);
+            }
+            .g9-action-btn-solid {
+                background: #1C4B2D;
+                border: none;
+                color: white;
+            }
+            .g9-action-btn-solid:hover {
+                transform: translateY(-2px);
+            }
             #g9-dashboard-root {
                 overflow: visible !important;
             }
@@ -266,6 +331,7 @@ const App = (() => {
             }
             #g9-page-content > .stat-card,
             .g9-fade-in > .stat-card.g9-section-group {
+                display: block !important;
                 transform: none !important;
                 transition: none !important;
                 animation: none !important;
@@ -311,13 +377,11 @@ const App = (() => {
                 box-shadow: 0 4px 15px rgba(28,75,45,0.05);
                 display: flex;
                 flex-direction: column;
-                justify-content: space-between;
+                justify-content: center;
                 border: 1px solid rgba(28,75,45,0.08);
-                transition: all 0.3s ease;
-                min-height: 120px;
+                min-height: 130px;
             }
             .g9-kpi-card:hover {
-                transform: translateY(-4px);
                 box-shadow: 0 8px 25px rgba(28,75,45,0.1);
                 border-color: rgba(212,175,55,0.4);
             }
@@ -325,7 +389,8 @@ const App = (() => {
                 display: flex;
                 justify-content: space-between;
                 align-items: flex-start;
-                margin-bottom: 16px;
+                margin-bottom: 12px;
+                gap: 12px;
             }
             .g9-kpi-icon {
                 width: 48px;
@@ -337,21 +402,44 @@ const App = (() => {
                 align-items: center;
                 justify-content: center;
                 font-size: 20px;
+                flex-shrink: 0;
+            }
+            html[dir="rtl"] .g9-kpi-header {
+                flex-direction: row-reverse;
+            }
+            html[dir="rtl"] .g9-kpi-icon {
+                margin-left: 0;
+                margin-right: 0;
             }
             .g9-kpi-value {
                 font-size: 28px;
                 font-weight: 900;
                 color: var(--primary-dark);
-                line-height: 1;
+                line-height: 1.2;
                 font-family: 'DM Sans', sans-serif;
             }
             html[dir="rtl"] .g9-kpi-value {
                 text-align: right;
             }
             .g9-kpi-label {
-                font-size: 14px;
+                font-size: 13px;
                 color: var(--text-secondary, #666);
                 font-weight: 700;
+                line-height: 1.3;
+            }
+            html[dir="rtl"] .g9-kpi-label {
+                text-align: right;
+            }
+            html[dir="rtl"] .g9-action-btn {
+                flex-direction: row-reverse;
+            }
+            html[dir="rtl"] .g9-filter-actions {
+                flex-direction: row-reverse;
+            }
+            .g9-kpi-card .stat-label {
+                font-size: 13px;
+                font-weight: 700;
+                line-height: 1.3;
             }
             .g9-cat-card {
                 background: #fff;
@@ -394,6 +482,52 @@ const App = (() => {
                 font-weight: 800;
                 color: var(--primary-dark);
                 text-align: center;
+            }
+
+            /* ── Category mode: compact header + hidden sidebar ── */
+            body.g9-category-mode #sidebar {
+                display: none !important;
+            }
+            body.g9-category-mode .main-container {
+                grid-template-columns: 1fr !important;
+            }
+            body.g9-category-mode header {
+                padding: 0.6rem 2rem;
+                top: 12px;
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            }
+            body.g9-category-mode #content {
+                padding-top: 10px;
+            }
+
+            /* ── Chart cards: remove hover lift, keep clean ── */
+            .chart-card {
+                box-shadow: 0 2px 12px rgba(28,75,45,0.08) !important;
+                transition: box-shadow 0.2s ease !important;
+            }
+            .chart-card:hover {
+                box-shadow: 0 6px 20px rgba(28,75,45,0.12) !important;
+            }
+
+            /* ── Chart card: stable dimensions (dashboard only) ── */
+            #g9-page-content .charts-grid .chart-card {
+                min-height: 390px;
+                display: flex;
+                flex-direction: column;
+            }
+            #g9-page-content .chart-card .chart-header {
+                flex-shrink: 0;
+            }
+            #g9-page-content .chart-card .chart-header h3 {
+                margin: 0;
+                line-height: 1.4;
+            }
+            #g9-page-content .chart-card .chart-container {
+                flex: 1;
+                min-height: 250px;
+                width: 100%;
             }
         `;
         document.head.appendChild(style);
@@ -466,19 +600,13 @@ const App = (() => {
 
                 <div style="flex-grow:1;"></div>
 
-                <div style="display:flex; gap:12px; flex-shrink:0;">
-                    <button onclick="App.applyFilters()"
-                        style="background:var(--primary);color:white;border:none;padding:12px 24px;border-radius:50px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit;transition:all 0.3s;box-shadow:0 4px 6px rgba(0,0,0,0.1);"
-                        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 12px rgba(28,75,45,0.2)';"
-                        onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 6px rgba(0,0,0,0.1)';">
+                <div class="g9-filter-actions">
+                    <button onclick="App.applyFilters()" class="g9-btn g9-btn-primary">
                         <i class="fas fa-check"></i>
                         <span>${lang === 'ar' ? 'تطبيق' : 'Appliquer'}</span>
                     </button>
 
-                    <button onclick="App.resetFilters()"
-                        style="background:transparent;color:var(--primary);border:2px solid var(--primary);padding:10px 24px;border-radius:50px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit;transition:all 0.3s;"
-                        onmouseover="this.style.background='rgba(28,75,45,0.05)';"
-                        onmouseout="this.style.background='transparent';">
+                    <button onclick="App.resetFilters()" class="g9-btn g9-btn-outline">
                         <i class="fas fa-rotate-right"></i>
                         <span>${lang === 'ar' ? 'إعادة تعيين' : 'Réinitialiser'}</span>
                     </button>
@@ -528,6 +656,9 @@ const App = (() => {
 
         ChartFactory.destroyAll();
         _currentCategoryId = null;
+
+        // Restore normal header + sidebar in hub mode
+        document.body.classList.remove('g9-category-mode');
 
         _showSpinner();
 
@@ -633,6 +764,10 @@ const App = (() => {
         ChartFactory.destroyAll();
 
         _currentCategoryId = categoryId;
+
+        // Compact header + hide sidebar in category mode
+        document.body.classList.add('g9-category-mode');
+
         _showSpinner();
 
         if (_metadata.campagnes.length === 0) await _loadMetadata();
@@ -654,26 +789,12 @@ const App = (() => {
                     <p data-ar="تحليل مفصل" data-fr="Analyse détaillée">${lang === 'ar' ? 'تحليل مفصل' : 'Analyse détaillée'}</p>
                 </div>
                 <div class="g9-page-actions">
-                    <button onclick="App.setLanguage(FilterState.getState().lang==='ar'?'fr':'ar')"
-                        style="background:transparent;border:2px solid var(--primary);color:var(--primary);padding:8px 16px;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.3s;display:flex;align-items:center;gap:6px;"
-                        onmouseover="this.style.background='rgba(28,75,45,0.08)'"
-                        onmouseout="this.style.background='transparent'">
-                        <i class="fas fa-globe"></i>
-                        <span id="g9-lang-btn">${lang === 'ar' ? 'FR' : 'AR'}</span>
-                    </button>
-
-                    <button onclick="App.exportCSV()"
-                        style="background:#1C4B2D;color:white;border:none;padding:8px 16px;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.3s;display:flex;align-items:center;gap:6px;"
-                        onmouseover="this.style.transform='translateY(-2px)'"
-                        onmouseout="this.style.transform='translateY(0)'">
+                    <button onclick="App.exportCSV()" class="g9-action-btn g9-action-btn-solid">
                         <span data-fr="Exporter CSV" data-ar="تصدير CSV">${lang === 'ar' ? 'تصدير CSV' : 'Exporter CSV'}</span>
                         <i class="fas fa-database"></i>
                     </button>
 
-                    <button class="g9-dynamic-back-btn" onclick="App.goBack()"
-                        style="background:transparent;border:2px solid var(--primary);color:var(--primary);padding:8px 16px;border-radius:50px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all 0.3s;display:flex;align-items:center;gap:8px;"
-                        onmouseover="this.style.background='rgba(28,75,45,0.08)'"
-                        onmouseout="this.style.background='transparent'">
+                    <button class="g9-action-btn g9-action-btn-outline g9-dynamic-back-btn" onclick="App.goBack()">
                         <span data-ar="العودة" data-fr="Retour">${lang === 'ar' ? 'العودة' : 'Retour'}</span>
                     </button>
                 </div>
@@ -783,8 +904,7 @@ const App = (() => {
         triggerText.className = 'g9-custom-select-text';
 
         const triggerIcon = document.createElement('i');
-        triggerIcon.className = 'g9-custom-select-icon';
-        triggerIcon.setAttribute('data-lucide', 'chevron-down');
+        triggerIcon.className = 'g9-custom-select-icon fas fa-chevron-down';
 
         trigger.appendChild(triggerText);
         trigger.appendChild(triggerIcon);
@@ -894,6 +1014,7 @@ const App = (() => {
 
     const cleanup = () => {
         ChartFactory.destroyAll();
+        document.body.classList.remove('g9-category-mode');
         if (_dashboardObserver) {
             _dashboardObserver.disconnect();
             _dashboardObserver = null;

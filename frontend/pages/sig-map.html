@@ -1,1200 +1,1275 @@
-<div class="content">
-    <div class="page-header">
-        <h2 data-i18n="sig_map_exploitations">
-            Carte SIG — Exploitations
-        </h2>
-        <div class="badge-container">
-            <div class="info-badge">
-                <i class="fas fa-database"></i>
-                <span id="ref-total-label" data-i18n="reference_tables">Tables de Reference</span>
-            </div>
-        </div>
-    </div>
+<!-- زر تبديل اللغة -->
+<button id="sig-lang-btn" title="تبديل اللغة / Changer la langue">
+  <span class="lb-flag">🌐</span>
+  <span id="lb-cur">ar</span>
+  <span class="lb-sep">|</span>
+  <span id="lb-alt">Fr</span>
+</button>
 
-    <div class="sig-toolbar">
-        <select id="sig-wilaya" onchange="filterSIGMap()" class="app-input app-select sig-select">
-            <option value="" data-i18n="all_wilayas">Toutes les wilayas</option>
-        </select>
-        <select id="sig-commune" onchange="filterSIGMapByCommune()" class="app-input app-select sig-select" disabled>
-            <option value="" data-i18n="all_communes">Toutes les communes</option>
-        </select>
-        <button type="button" class="app-btn app-btn-muted" onclick="resetSIGFilters()" data-i18n="reset">Réinitialiser</button>
-        <div id="sig-count" class="sig-count"></div>
-        <div id="sig-role-badge" class="sig-role-badge sig-hidden"></div>
-    </div>
-
-    <div id="sig-weather-bar" class="sig-weather-bar sig-hidden">
-        <span class="sig-wb-icon" id="sig-wb-icon">🌡️</span>
-        <div class="sig-wb-content">
-            <div class="sig-wb-location" id="sig-wb-location">—</div>
-            <div class="sig-wb-data" id="sig-wb-data"><span class="sig-wb-loading">Chargement météo...</span></div>
-        </div>
-    </div>
-
-    <div class="sig-panel">
-        <h4 data-i18n="exploitations">Exploitations</h4>
-        <div id="sig-exploitation-list" class="sig-exploitation-list"></div>
-    </div>
-
-    <div id="sig-map-container" class="sig-map-container"></div>
-    <div id="sig-offline-banner" class="sig-offline-banner sig-hidden" role="alert" aria-live="polite">
-        <i class="fas fa-wifi"></i>
-        <span data-i18n="sig_offline_warning">Connexion limitée — les tuiles cartographiques ne sont pas disponibles. Vérifiez votre connexion internet.</span>
-    </div>
+<div id="sig-search-bar">
+  <span class="ssb-icon">🔍</span>
+  <input type="text" id="ssb-input" data-i18n-ph="ph_wilaya" placeholder="ابحث عن ولاية..." autocomplete="off">
+  <div id="ssb-results" class="acl"></div>
 </div>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<div id="sig-loader"><div class="ring"></div><p id="lmsg">جارٍ تحميل الخريطة...</p></div>
+<div id="sig-map"></div>
+<button id="sig-fab" title="بحث">🔍</button>
+
+<!-- ─── PANEL ─── -->
+<div id="sig-panel">
+  <div class="ph">
+    <h3 data-i18n="panel_title">🗺️ البحث الجغرافي</h3>
+    <button class="pc-btn" id="pc-btn">✕</button>
+  </div>
+
+  <div id="sig-panel-scroll">
+    <div class="pb">
+      <div class="sg">
+        <label data-i18n="lbl_wilaya">📍 الولاية</label>
+        <div class="acw">
+          <input type="text" id="wi" class="aci" data-i18n-ph="ph_wilaya" placeholder="اكتب اسم الولاية..." autocomplete="off">
+          <span class="aca">▼</span>
+          <div id="wl" class="acl"></div>
+        </div>
+      </div>
+      <div class="sg">
+        <label data-i18n="lbl_commune">🏘️ البلدية</label>
+        <div class="acw">
+          <input type="text" id="ci" class="aci" data-i18n-ph="ph_commune_init" placeholder="اختر ولاية أولاً..." disabled autocomplete="off">
+          <span class="aca">▼</span>
+          <div id="cl" class="acl"></div>
+        </div>
+      </div>
+      <button id="reset-btn" data-i18n="btn_reset">↺ إعادة تعيين</button>
+    </div>
+
+    <div id="farms-section">
+      <div class="fs-header">
+        <span class="fs-title" data-i18n="fs_title">🌾 المستثمرات</span>
+        <span class="fs-count" id="fs-count">0</span>
+      </div>
+      <div class="fs-search-wrap">
+        <span class="fs-search-icon">🔍</span>
+        <input type="text" id="fs-search" class="fs-search" data-i18n-ph="fs_search_ph" placeholder="البحث في المستثمرات..." autocomplete="off">
+      </div>
+      <div class="fs-list" id="fs-list">
+        <div class="fs-empty" data-i18n="fs_empty">لا توجد مستثمرات</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WEATHER BAR -->
+<div id="wxbar" class="hidden">
+  <span class="wbi" id="wbi">🌡️</span>
+  <div class="wbn">
+    <div class="wbloc" id="wbloc">—</div>
+    <div class="wbd" id="wbd"><span class="wbld" data-i18n="wx_loading">جارٍ تحميل الطقس...</span></div>
+  </div>
+</div>
+
+<div id="countbadge"><span>🌾</span><span id="ctxt">0 مستثمرة</span></div>
+<div id="status"><div class="dot"></div><span id="stxt" data-i18n="status_default">الجزائر – الخريطة الفلاحية</span></div>
+
+<div id="legend">
+  <h4 data-i18n="legend_title">🌿 مفتاح الخريطة</h4>
+  <div class="li"><div class="ld" style="background:#2d7a4a"></div><span data-i18n="legend_farm">مستثمرة فلاحية</span></div>
+  <div class="li"><div class="ld" style="background:#d4af37"></div><span data-i18n="legend_wilaya">حدود الولاية</span></div>
+  <div class="li"><div class="ld" style="background:#8b4513"></div><span data-i18n="legend_commune">حدود البلدية</span></div>
+</div>
+
+<div id="sig-toast"></div>
+
+<div id="drawer">
+  <button id="drawer-close">✕</button>
+  <div class="dr-title" id="drawer-title" data-i18n="drawer_title">تفاصيل المستثمرة</div>
+  <div id="drawer-body"></div>
+</div>
 
 <style>
-.sig-panel {
-    border: 1px solid #eaecf0;
-    border-radius: 12px;
-    padding: 10px 12px;
-    background: #fff;
+/* ═══════════════════════════════════════
+   زر تبديل اللغة
+═══════════════════════════════════════ */
+#sig-lang-btn {
+  position: fixed;
+  top: 75px;
+  left: 1045px;
+  z-index: 999;
+  background: linear-gradient(135deg, #1c5433 60%, #2d7a4a);
+  color: #d4af37;
+  border: 2px solid #d4af37;
+  border-radius: 15px;
+  padding: 5px 8px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.35);
+  transition: all 0.22s ease;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  user-select: none;
+}
+#sig-lang-btn:hover {
+  background: linear-gradient(135deg, #2d7a4a, #3da860);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+}
+#sig-lang-btn .lb-flag { font-size: 0.5rem; }
+#sig-lang-btn .lb-sep  { opacity: 0.5; }
+
+/* ═══════════════════════════════════════════
+   TOKENS & RESET
+═══════════════════════════════════════════ */
+#content *{margin:0;padding:0;box-sizing:border-box}
+#content :root{
+  --p0:#071f12;--p1:#0f3320;--p2:#1c5433;--p3:#2d7a4a;--p4:#3da860;
+  --g:#d4af37;--g2:#f5c542;
+  --cr:#faf7f0;--tx:#1a2e1a;--tl:#f5f1e8;
+  --sh:0 8px 32px rgba(0,0,0,.18);--sh2:0 20px 60px rgba(0,0,0,.22);
+  --r:16px;--r2:26px;--tr:all .3s cubic-bezier(.4,0,.2,1)
 }
 
-.sig-panel h4 {
-    margin: 0 0 8px;
-    color: #1d2939;
-}
+/* ─── TOP SEARCH BAR ─── */
+#sig-search-bar{
+  position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:800;
+  width:min(420px,calc(100% - 36px));
+  background:rgba(255,255,255,.96);backdrop-filter:blur(16px);
+  border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.16);
+  border:1px solid rgba(212,175,55,.2);
+  display:flex;align-items:center;padding:0 14px;gap:8px;
+  transition:box-shadow .3s}
+#sig-search-bar:focus-within{box-shadow:0 4px 32px rgba(212,175,55,.28);border-color:#d4af37}
+#sig-search-bar .ssb-icon{font-size:1rem;flex-shrink:0;color:#d4af37}
+#sig-search-bar #ssb-input{
+  flex:1;border:none;background:transparent;outline:none;
+  font-family:'Cairo',sans-serif;font-size:.88rem;font-weight:600;
+  color:#1a2e1a;padding:.72rem 0;direction:rtl}
+#sig-search-bar #ssb-input::placeholder{color:#999;font-weight:400}
+#sig-search-bar #ssb-results{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:801;
+  background:#fff;border-radius:14px;border:1px solid rgba(212,175,55,.2);
+  box-shadow:0 8px 32px rgba(0,0,0,.18);max-height:280px;overflow-y:auto;display:none}
+#sig-search-bar #ssb-results.show{display:block}
 
-.sig-exploitation-list {
-    max-height: 180px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
+#sig-map{width:100%;height:calc(100vh - 60px);min-height:460px;z-index:1}
 
-.sig-exploitation-item {
-    border: 1px solid #d0d5dd;
-    border-radius: 8px;
-    background: #fff;
-    padding: 6px 10px;
-    text-align: start;
-    cursor: pointer;
-    font-size: 13px;
-}
+/* ─── FAB ─── */
+#sig-fab{position:fixed;top:78px;right:18px;z-index:900;width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#1c5433,#2d7a4a);border:2px solid #d4af37;
+  color:#fff;font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 24px rgba(11,45,28,.55);transition:all .3s cubic-bezier(.4,0,.2,1);animation:fabP 3s ease infinite}
+@keyframes fabP{0%,100%{box-shadow:0 6px 24px rgba(11,45,28,.55)}50%{box-shadow:0 6px 36px rgba(212,175,55,.6)}}
+#sig-fab:hover,#sig-fab.active{transform:scale(1.1);background:linear-gradient(135deg,#d4af37,#f5c542);color:#071f12}
 
-.sig-exploitation-item.active {
-    border-color: #1570ef;
-    background: #eff8ff;
+/* ─── PANEL ─── */
+#sig-panel{
+  position:fixed;top:138px;right:18px;z-index:650;width:230px;
+  background:rgba(255,255,255,.97);backdrop-filter:blur(20px);border-radius:26px;
+  box-shadow:0 20px 60px rgba(0,0,0,.22);border:1px solid rgba(212,175,55,.25);
+  display:flex;flex-direction:column;
+  max-height:calc(100vh - 160px);
+  transform:scale(0) translateY(-16px);transform-origin:top right;
+  opacity:0;transition:all .4s cubic-bezier(.68,-.55,.265,1.55);pointer-events:none;
+  overflow:hidden
 }
+#sig-panel.open{transform:scale(1) translateY(0);opacity:1;pointer-events:all}
+#sig-panel .ph{background:linear-gradient(135deg,#0f3320,#1c5433);padding:1.1rem 1.4rem;
+    display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+#sig-panel .ph h3{color:#fff;font-size:.95rem;font-weight:700}
+#sig-panel .pc-btn{background:rgba(255,255,255,.18);border:none;color:#fff;width:26px;height:26px;
+  border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;transition:all .3s cubic-bezier(.4,0,.2,1)}
+#sig-panel .pc-btn:hover{background:rgba(255,255,255,.38);transform:rotate(90deg)}
 
-.leaflet-popup-title {
-    font-weight: 700;
-    color: #1d2939;
-}
+/* Panel scrollable body */
+#sig-panel-scroll{overflow-y:auto;flex:1;min-height:0}
+#sig-panel-scroll::-webkit-scrollbar{width:4px}
+#sig-panel-scroll::-webkit-scrollbar-thumb{background:#d4af37;border-radius:2px}
+#sig-panel .pb{padding:1.3rem}
 
-.sig-role-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    background: #eff8ff;
-    color: #1570ef;
-    border: 1px solid #b2d5f8;
-    white-space: nowrap;
-}
-.sig-role-badge.sig-hidden { display: none !important; }
+#sig-panel .sg{margin-bottom:1rem}
+#sig-panel .sg label{display:block;font-size:.75rem;font-weight:700;color:#1c5433;margin-bottom:.4rem;
+  text-transform:uppercase;letter-spacing:.05em}
+.acw{position:relative}
+.aci{width:100%;padding:.68rem 1rem .68rem 2rem;border:2px solid rgba(28,75,45,.14);border-radius:12px;
+  background:#fff;color:#1a2e1a;font-family:'Cairo',sans-serif;font-size:.88rem;font-weight:600;
+  outline:none;direction:rtl;transition:all .3s cubic-bezier(.4,0,.2,1)}
+.aci:focus{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.13)}
+.aci:disabled{background:#f5f5f5;color:#bbb;cursor:not-allowed}
+.aca{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.65rem;color:#d4af37;pointer-events:none}
+.acl{position:absolute;top:calc(100% + 4px);right:0;left:0;z-index:1000;background:#fff;
+  border-radius:12px;border:1px solid rgba(212,175,55,.2);box-shadow:0 8px 32px rgba(0,0,0,.18);
+  max-height:200px;overflow-y:auto;display:none}
+.acl.show{display:block;animation:dropIn .2s ease}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.ac-item{padding:.58rem 1rem;cursor:pointer;font-size:.84rem;font-weight:600;color:#1a2e1a;
+  border-bottom:1px solid rgba(28,75,45,.05);transition:background .12s;
+  display:flex;align-items:center;gap:.5rem}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.sel{background:rgba(212,175,55,.1);color:#1c5433}
+.ac-code{font-size:.68rem;background:#1c5433;color:#fff;padding:1px 5px;border-radius:5px;flex-shrink:0}
+.ac-sub{color:#bbb;font-size:.7rem;margin-right:auto}
+#reset-btn{width:100%;padding:.65rem;background:linear-gradient(135deg,#d4af37,#f5c542);
+  border:none;border-radius:12px;color:#071f12;font-family:'Cairo',sans-serif;
+  font-weight:700;font-size:.88rem;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);margin-top:.3rem}
+#reset-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(212,175,55,.4)}
 
-.sig-role-badge.role-agent { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
-.sig-role-badge.role-controleur { background: #ede9fe; color: #7c3aed; border-color: #c4b5fd; }
-.sig-role-badge.role-restricted { background: #fff3cd; color: #856404; border-color: #ffc107; }
+/* ─── FARMS LIST SECTION ─── */
+#farms-section{
+  border-top:2px solid rgba(212,175,55,.18);
+  flex-shrink:0;
+  display:none;
+  flex-direction:column;
+  max-height:340px;
+}
+#farms-section.visible{display:flex}
+#farms-section .fs-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 1.2rem .5rem;
+  background:linear-gradient(135deg,rgba(28,84,51,.07),rgba(45,122,74,.05));
+}
+#farms-section .fs-title{font-size:.78rem;font-weight:700;color:#1c5433;text-transform:uppercase;letter-spacing:.05em}
+#farms-section .fs-count{
+  font-size:.68rem;font-weight:700;background:#2d7a4a;color:#fff;
+  padding:2px 8px;border-radius:20px
+}
+.fs-search-wrap{padding:.5rem 1rem .6rem;position:relative}
+.fs-search{
+  width:100%;padding:.55rem 1rem .55rem 2.2rem;
+  border:1.5px solid rgba(28,75,45,.16);border-radius:10px;
+  background:#f9f9f7;color:#1a2e1a;font-family:'Cairo',sans-serif;
+  font-size:.83rem;font-weight:600;outline:none;direction:rtl;transition:all .3s cubic-bezier(.4,0,.2,1)
+}
+.fs-search:focus{border-color:#d4af37;background:#fff;box-shadow:0 0 0 2px rgba(212,175,55,.12)}
+.fs-search-icon{
+  position:absolute;left:22px;top:50%;transform:translateY(-50%);
+  font-size:.75rem;pointer-events:none;opacity:.5
+}
+#fs-list{
+  overflow-y:auto;flex:1;min-height:0;
+  padding:.2rem .6rem .8rem
+}
+#fs-list::-webkit-scrollbar{width:4px}
+#fs-list::-webkit-scrollbar-thumb{background:#d4af37;border-radius:2px}
+.fs-empty{
+  text-align:center;padding:1.2rem;color:#bbb;font-size:.78rem;font-weight:600
+}
+.farm-item{
+  display:flex;align-items:center;gap:.55rem;
+  padding:.52rem .7rem;border-radius:10px;cursor:pointer;
+  transition:background .15s,transform .12s;
+  border-bottom:1px solid rgba(28,75,45,.05);
+  margin-bottom:.15rem;
+}
+.farm-item:last-child{border-bottom:none}
+.farm-item:hover{background:rgba(212,175,55,.1);transform:translateX(-2px)}
+.farm-item.active-farm{background:rgba(45,122,74,.12);border:1px solid rgba(45,122,74,.25)}
+.farm-ic{
+  width:30px;height:30px;border-radius:50%;
+  background:linear-gradient(135deg,#1c5433,#2d7a4a);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;flex-shrink:0;color:#fff
+}
+.farm-info{flex:1;min-width:0}
+.farm-name{font-size:.8rem;font-weight:700;color:#1a2e1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.farm-meta{font-size:.66rem;color:#aaa;font-weight:600;margin-top:.1rem}
+.farm-nav{
+  font-size:.75rem;color:#2d7a4a;opacity:.6;transition:opacity .15s;flex-shrink:0
+}
+.farm-item:hover .farm-nav{opacity:1}
 
-.sig-popup-actions {
-    margin-top: 8px;
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-}
+/* ─── WEATHER BAR ─── */
+#wxbar{position:fixed;top:78px;left:18px;z-index:900;
+  background:rgba(11,45,28,.92);backdrop-filter:blur(12px);color:#fff;
+  padding:.55rem 1rem;border-radius:30px;border:1px solid rgba(212,175,55,.3);
+  box-shadow:0 8px 32px rgba(0,0,0,.18);display:flex;align-items:center;gap:.7rem;font-size:.8rem;font-weight:700;
+  transition:all .4s;opacity:1;max-width:280px}
+#wxbar.hidden{opacity:0;pointer-events:none;transform:translateY(-20px)}
+#wxbar .wbi{font-size:1.5rem;flex-shrink:0}
+#wxbar .wbn{flex:1}
+#wxbar .wbloc{color:#f5c542;font-size:.72rem;line-height:1.2}
+#wxbar .wbd{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.15rem}
+#wxbar .wbc{background:rgba(255,255,255,.1);padding:1px 7px;border-radius:20px;font-size:.7rem;font-weight:700;white-space:nowrap}
+#wxbar .wbc.t{background:rgba(212,175,55,.25);color:#f5c542}
+#wxbar .wbld{color:rgba(255,255,255,.55);font-size:.74rem;animation:blink 1.4s ease infinite}
 
-.sig-popup-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
-    border: 1px solid #d0d5dd;
-    border-radius: 5px;
-    background: #fff;
-    color: #344054;
-    font-size: 11px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s;
-}
+/* ─── STATUS + BADGE ─── */
+#status{position:fixed;bottom:18px;right:18px;z-index:900;
+  background:rgba(11,45,28,.9);backdrop-filter:blur(10px);color:#f5c542;
+  padding:.5rem 1.1rem;border-radius:30px;font-size:.78rem;font-weight:600;
+  border:1px solid rgba(212,175,55,.25);display:flex;align-items:center;gap:.5rem;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+#status .dot{width:7px;height:7px;border-radius:50%;background:#4caf50;animation:blink 1.5s ease infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#countbadge{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:900;
+  background:linear-gradient(135deg,#1c5433,#2d7a4a);color:#fff;
+  padding:.45rem 1.1rem;border-radius:30px;font-size:.8rem;font-weight:700;
+  border:1px solid rgba(212,175,55,.35);box-shadow:0 8px 32px rgba(0,0,0,.18);
+  display:none;align-items:center;gap:.45rem}
+#legend{position:fixed;bottom:18px;left:18px;z-index:900;
+  background:rgba(255,255,255,.95);backdrop-filter:blur(10px);
+  border-radius:16px;padding:.85rem 1.1rem;box-shadow:0 8px 32px rgba(0,0,0,.18);border:1px solid rgba(212,175,55,.18)}
+#legend h4{font-size:.72rem;font-weight:700;color:#1c5433;margin-bottom:.55rem;text-align:center;text-transform:uppercase;letter-spacing:.05em}
+#legend .li{display:flex;align-items:center;gap:.55rem;margin-bottom:.38rem;font-size:.74rem;font-weight:600;color:#1a2e1a}
+#legend .ld{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 
-.sig-popup-btn:hover { background: #f9fafb; border-color: #1570ef; color: #1570ef; }
-.sig-popup-btn.primary { background: #1570ef; color: #fff; border-color: #1570ef; }
-.sig-popup-btn.primary:hover { background: #175cd3; }
+/* ─── POPUP ─── */
+.leaflet-popup-content-wrapper{border-radius:18px!important;padding:0!important;overflow:hidden;
+  box-shadow:0 18px 50px rgba(0,0,0,.22)!important;border:1px solid rgba(212,175,55,.25)!important;min-width:290px;max-width:360px}
+.leaflet-popup-content{margin:0!important;width:100%!important}
+.leaflet-popup-tip-container{display:none}
+.pop{font-family:'Cairo',sans-serif;direction:rtl}
+.pop-hd{background:linear-gradient(135deg,#0f3320,#1c5433);padding:.9rem 1.1rem;display:flex;align-items:center;gap:.7rem}
+.pop-ic{width:40px;height:40px;background:rgba(255,255,255,.18);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.pop-hd h3{color:#fff;font-size:.9rem;font-weight:700;line-height:1.3}
+.pop-hd span{color:#f5c542;font-size:.7rem;font-weight:600}
+.pop-bd{padding:.9rem 1.1rem;background:#fff}
+.pr{display:flex;align-items:flex-start;gap:.55rem;padding:.38rem 0;border-bottom:1px solid rgba(28,75,45,.06);font-size:.8rem}
+.pr:last-of-type{border-bottom:none}
+.pr .ic{font-size:.9rem;flex-shrink:0;width:18px;text-align:center;margin-top:1px}
+.pr .lb{color:#aaa;font-weight:600;min-width:90px;flex-shrink:0}
+.pr .vl{color:#1a2e1a;font-weight:700;flex:1}
+.wx-sec{background:linear-gradient(135deg,#e8f5e9,#f0faf1);padding:.8rem 1.1rem;border-top:2px solid rgba(28,75,45,.07)}
+.wx-t{font-size:.7rem;font-weight:700;color:#1c5433;margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.05em}
+.wx-g{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.wx-i{background:#fff;border-radius:9px;padding:.45rem;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.wx-i .wi{font-size:1.3rem;display:block;margin-bottom:.15rem}
+.wx-i .wv{font-size:.82rem;font-weight:700;color:#071f12;display:block}
+.wx-i .wl{font-size:.62rem;color:#aaa;font-weight:600}
+.wx-ld{text-align:center;color:#aaa;font-size:.78rem;padding:.5rem;animation:blink 1.4s ease infinite}
+.pop-ft{padding:.7rem 1.1rem;background:#faf7f0;display:flex;gap:.5rem}
+.pbtn{flex:1;padding:.45rem;border:none;border-radius:9px;font-family:'Cairo',sans-serif;
+  font-size:.72rem;font-weight:700;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);
+  display:flex;align-items:center;justify-content:center;gap:.3rem}
+.pbtn.pri{background:linear-gradient(135deg,#1c5433,#2d7a4a);color:#fff}
+.pbtn.sec{background:#fff;color:#1c5433;border:1px solid rgba(28,75,45,.18)}
+.pbtn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.15)}
 
-.sig-popup-weather {
-    margin-top: 8px;
-    padding: 6px 8px;
-    background: linear-gradient(135deg, #e8f5e9, #f0faf1);
-    border-radius: 6px;
-    border: 1px solid rgba(28, 84, 51, 0.1);
-}
-.sig-popup-wx-title {
-    font-size: 10px;
-    font-weight: 700;
-    color: #1c5433;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 4px;
-}
-.sig-popup-wx-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 11px;
-    font-weight: 600;
-    color: #333;
-}
-.sig-popup-wx-row span {
-    background: #fff;
-    padding: 2px 6px;
-    border-radius: 12px;
-    white-space: nowrap;
-}
+/* ─── DETAILS DRAWER ─── */
+#drawer{position:fixed;bottom:0;left:0;right:0;z-index:950;max-height:70vh;overflow-y:auto;
+  background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.18);
+  transform:translateY(100%);transition:transform .4s cubic-bezier(.4,0,.2,1);padding:1.2rem}
+#drawer.open{transform:translateY(0)}
+#drawer-close{position:sticky;top:0;float:left;background:#1c5433;color:#fff;
+  border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;
+  font-size:.9rem;display:flex;align-items:center;justify-content:center;z-index:1;margin-bottom:.5rem}
+.dr-title{font-size:1rem;font-weight:700;color:#1c5433;margin-bottom:.8rem;text-align:center}
+.dr-section{margin-bottom:1rem}
+.dr-section h4{font-size:.78rem;font-weight:700;color:#d4af37;text-transform:uppercase;
+  letter-spacing:.05em;margin-bottom:.5rem;padding-bottom:.3rem;border-bottom:1px solid rgba(212,175,55,.2)}
+.dr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.5rem}
+.dr-card{background:#faf7f0;border-radius:10px;padding:.55rem .7rem;font-size:.78rem}
+.dr-card .dk{color:#aaa;font-weight:600;font-size:.68rem;margin-bottom:.15rem}
+.dr-card .dv{color:#1a2e1a;font-weight:700}
+.tag{display:inline-block;background:#2d7a4a;color:#fff;border-radius:20px;
+  padding:2px 9px;font-size:.68rem;font-weight:700;margin:2px}
 
-/* Weather bar */
-.sig-weather-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    background: linear-gradient(135deg, #0f3320, #1c5433);
-    border: 1px solid rgba(212, 175, 55, 0.3);
-    border-radius: 10px;
-    color: #fff;
-    font-size: 13px;
-    margin-bottom: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    transition: all 0.3s ease;
-}
-.sig-weather-bar.sig-hidden { display: none !important; }
-.sig-wb-icon { font-size: 1.5rem; flex-shrink: 0; }
-.sig-wb-content { flex: 1; min-width: 0; }
-.sig-wb-location { color: #f5c542; font-size: 11px; font-weight: 600; line-height: 1.3; }
-.sig-wb-data { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-.sig-wb-data > span {
-    background: rgba(255,255,255,0.1);
-    padding: 1px 7px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-.sig-wb-data > .sig-wb-temp { background: rgba(212, 175, 55, 0.25); color: #f5c542; }
-.sig-wb-loading { color: rgba(255,255,255,0.5); font-size: 11px; animation: sigWbBlink 1.4s ease infinite; }
-@keyframes sigWbBlink { 0%,100%{opacity:1} 50%{opacity:.2} }
+/* ─── LOADER + TOAST ─── */
+#sig-loader{position:fixed;inset:0;background:rgba(7,31,18,.78);backdrop-filter:blur(8px);
+  z-index:2000;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:1rem;transition:opacity .4s}
+#sig-loader.hidden{opacity:0;pointer-events:none}
+#sig-loader .ring{width:56px;height:56px;border:4px solid rgba(212,175,55,.18);border-top-color:#d4af37;
+  border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#sig-loader p{color:#f5c542;font-weight:700;font-size:.88rem}
+#sig-toast{position:fixed;top:142px;left:50%;transform:translateX(-50%) translateY(-16px);z-index:3000;
+  background:linear-gradient(135deg,#1c5433,#2d7a4a);color:#fff;padding:.65rem 1.4rem;
+  border-radius:30px;font-size:.82rem;font-weight:700;box-shadow:0 20px 60px rgba(0,0,0,.22);
+  border:1px solid rgba(212,175,55,.35);opacity:0;transition:all .35s;pointer-events:none;white-space:nowrap}
+#sig-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* Offline / degraded tile banner */
-.sig-offline-banner {
-    position: absolute;
-    bottom: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 1001;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 18px;
-    background: #fff3cd;
-    color: #856404;
-    border: 1px solid #ffc107;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    max-width: 90%;
-    text-align: center;
-    pointer-events: none;
-}
-.sig-offline-banner.sig-hidden { display: none !important; }
-.sig-offline-banner i { flex-shrink: 0; }
+/* ─── MAP MARKERS ─── */
+.fm{background:linear-gradient(135deg,#1c5433,#2d7a4a);border:2.5px solid #d4af37;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  font-size:.95rem;cursor:pointer;box-shadow:0 4px 14px rgba(11,45,28,.55);
+  transition:transform .2s,box-shadow .2s;animation:popIn .4s cubic-bezier(.68,-.55,.265,1.55) both}
+@keyframes popIn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.fm:hover{transform:scale(1.3)!important;box-shadow:0 6px 20px rgba(212,175,55,.6)!important}
+.fm.highlighted{background:linear-gradient(135deg,#d4af37,#f5c542)!important;
+  border-color:#1c5433!important;transform:scale(1.35)!important;
+  box-shadow:0 6px 24px rgba(212,175,55,.8)!important}
+.leaflet-control-zoom{border-radius:12px!important;border:none!important;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.2)!important}
+.leaflet-control-zoom a{background:#1c5433!important;color:#fff!important;font-weight:700!important;
+  line-height:30px!important;width:30px!important;height:30px!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
+.leaflet-control-zoom a:hover{background:#2d7a4a!important}
+.leaflet-tooltip{border-radius:8px!important;font-family:'Cairo',sans-serif!important;font-weight:700!important;
+  font-size:.78rem!important;border:1px solid rgba(212,175,55,.35)!important;
+  background:rgba(7,31,18,.92)!important;color:#f5c542!important;padding:3px 9px!important}
+.acl::-webkit-scrollbar{width:4px}
+.acl::-webkit-scrollbar-thumb{background:#d4af37;border-radius:2px}
 </style>
 
 <script>
 (function(){
-    var escapeHtml = (window.CrudTable && typeof window.CrudTable.escapeHtml === 'function')
-        ? window.CrudTable.escapeHtml
-        : function (value) { return String(value == null ? '' : value); };
+'use strict';
 
-    var map = null;
-    var exploitationsLayer = null;
-    var exploitationMarkersById = {};
-    var wilayasLayer = null;
-    var communesLayer = null;
-    var allFeatures = [];
-    var filteredFeatures = [];
-    var selectedWilayaId = null;
-    var selectedCommuneId = null;
-    var selectedExploitationId = null;
-    var wilayaCodeById = {};
-    var communeById = {};
-    var exploitantNameById = {};
-    var activiteNameById = {};
-    var exploitationById = {};
-    var invalidateTimer = null;
-    var viewportLoadTimer = null;
-    var lastViewportBbox = null;
-    var viewportRequestSeq = 0;
-    var wilayaLoadRetryDone = false;
-    var alive = false;
-    var lastWeatherLatLng = null;
+// ═══════════════════════════════════════════════
+//  TRANSLATIONS
+// ═══════════════════════════════════════════════
+const I18N = {
+  ar: {
+    panel_title:      '🗺️ البحث الجغرافي',
+    lbl_wilaya:       '📍 الولاية',
+    lbl_commune:      '🏘️ البلدية',
+    ph_wilaya:        'اكتب اسم الولاية...',
+    ph_commune_init:  'اختر ولاية أولاً...',
+    ph_commune_ready: n => `ابحث في ${n} بلدية...`,
+    btn_reset:        '↺ إعادة تعيين',
+    wx_loading:       'جارٍ تحميل الطقس...',
+    wx_unavailable:   'الطقس غير متاح',
+    status_default:   'الجزائر – الخريطة الفلاحية',
+    status_error:     'خطأ في الاتصال بالخادم',
+    legend_title:     '🌿 مفتاح الخريطة',
+    legend_farm:      'مستثمرة فلاحية',
+    legend_wilaya:    'حدود الولاية',
+    legend_commune:   'حدود البلدية',
+    drawer_title:     'تفاصيل المستثمرة',
+    loader_init:      'جارٍ تحميل الخريطة...',
+    loader_wilayas:   'تحميل قائمة الولايات...',
+    loader_wilaya:    n => `تحميل ولاية ${n}...`,
+    loader_commune:   n => `تحميل بلدية ${n}...`,
+    err_server:       '❌ تعذّر الاتصال بالخادم – تحقق من تشغيل الخادم',
+    err_geojson:      '⚠️ تعذّر تحميل ملف الولايات الجغرافي',
+    err_farms:        '❌ خطأ في تحميل المستثمرات',
+    toast_reset:      '🔄 تمت إعادة التعيين',
+    toast_wilaya:     (n, c) => `✅ ولاية ${n} – ${c} بلدية`,
+    toast_farms_yes:  (c, n) => `🌾 ${c} مستثمرة في ${n}`,
+    toast_farms_no:   n => `لا توجد مستثمرات مسجّلة في ${n}`,
+    status_wilaya:    n => `ولاية ${n}`,
+    status_commune:   (w, c, f) => `${w} / ${c} – ${f} مستثمرة`,
+    count_farms:      (f, n) => `${f} مستثمرة في ${n}`,
+    popup_close:      '✕ إغلاق',
+    popup_details:    '📋 التفاصيل',
+    popup_wx_loading: 'جارٍ تحميل الطقس الحقيقي...',
+    popup_wx_source:  t => `مصدر: Open-Meteo • يحسّ كـ ${t}°C`,
+    fs_title:         '🌾 المستثمرات',
+    fs_search_ph:     'البحث في المستثمرات...',
+    fs_empty:         'لا توجد مستثمرات',
+    fs_no_results:    'لا توجد نتائج',
+    fs_loading:       'جارٍ التحميل...',
+    fs_item_meta:     (id, surf) => `#${id}${surf ? ' · ' + surf + ' هـ' : ''}`,
+    dr_info:          '📋 معلومات الإحصاء',
+    dr_surf:          '📐 المساحات (هـ)',
+    dr_cult:          '🌾 الزراعات',
+    dr_trees:         '🌳 الأشجار',
+    dr_cheptel:       '🐑 الماشية',
+    dr_bovins:        '🐄 الأبقار',
+    dr_poultry:       '🐔 الدواجن',
+    dr_bees:          '🍯 تربية النحل',
+    dr_irrigation:    '💧 الري',
+    dr_buildings:     '🏗️ البنايات',
+    dr_equipment:     '🚜 المعدات',
+    dr_household:     '🏠 المنزل الزراعي',
+    dr_inputs:        '🧪 المدخلات',
+    dr_campagne:      'الحملة',
+    dr_date:          'التاريخ',
+    dr_status:        'الحالة',
+    dr_year:          'العام',
+    dr_dry:           'جافة',
+    dr_irrigated:     'مسقية',
+    dr_tree_unit:     'شجرة',
+    dr_female:        'إناث',
+    dr_persons:       'الأشخاص',
+    dr_adults:        'البالغون',
+    dr_children:      'الأطفال',
+    dr_legal:         'الوضع القانوني',
+    dr_activity:      'النشاط',
+    dr_built:         'المساحة المبنية',
+    dr_unbuilt:       'المساحة غير المبنية',
+    dr_exploitant:    'المستغِل',
+    dr_weather:       '🌡️ الأحوال الجوية الفعلية',
+    dr_heat:          'الحرارة',
+    dr_humidity:      'الرطوبة',
+    dr_wind:          'الرياح',
+    dr_km_h:          'كم/س',
+    dr_ha:            'هـ',
+    dr_m2:            'م²',
+    dr_nodata:        '—',
+    dr_loading_data:  'جارٍ جلب البيانات...',
+    dr_no_census:     'لا توجد إحصاءات',
+    dr_no_census_msg: 'لم يتم إجراء أي إحصاء لهذه المستثمرة',
+    dr_err_load:      'خطأ في تحميل البيانات',
+    dr_loading_title: 'جارٍ التحميل...',
+    tag_selected_seeds: 'بذور منتقاة',
+    tag_cert_seeds:     'بذور معتمدة',
+    tag_bio:            'بيولوجي',
+    tag_nitrogen:       'سماد آزوتي',
+    tag_phosphate:      'سماد فوسفاتي',
+    tag_organic:        'سماد عضوي',
+    tag_pesticides:     'مبيدات',
+    farm_label:         n => `مستثمرة #${n}`,
+    lang_current:  'العربية',
+    lang_alt:      'Français',
+    lang_dir:      'rtl',
+    lang_code:     'ar',
+  },
+  fr: {
+    panel_title:      '🗺️ Recherche géographique',
+    lbl_wilaya:       '📍 Wilaya',
+    lbl_commune:      '🏘️ Commune',
+    ph_wilaya:        'Saisir le nom de la wilaya...',
+    ph_commune_init:  'Sélectionner une wilaya d\'abord...',
+    ph_commune_ready: n => `Rechercher parmi ${n} communes...`,
+    btn_reset:        '↺ Réinitialiser',
+    wx_loading:       'Chargement météo...',
+    wx_unavailable:   'Météo indisponible',
+    status_default:   'Algérie – Carte agricole SIG',
+    status_error:     'Erreur de connexion au serveur',
+    legend_title:     '🌿 Légende',
+    legend_farm:      'Exploitation agricole',
+    legend_wilaya:    'Limite de wilaya',
+    legend_commune:   'Limite de commune',
+    drawer_title:     'Détails de l\'exploitation',
+    loader_init:      'Chargement de la carte...',
+    loader_wilayas:   'Chargement des wilayas...',
+    loader_wilaya:    n => `Chargement wilaya ${n}...`,
+    loader_commune:   n => `Chargement commune ${n}...`,
+    err_server:       '❌ Impossible de contacter le serveur – Vérifiez le serveur',
+    err_geojson:      '⚠️ Échec du chargement du fichier GeoJSON des wilayas',
+    err_farms:        '❌ Erreur lors du chargement des exploitations',
+    toast_reset:      '🔄 Réinitialisation effectuée',
+    toast_wilaya:     (n, c) => `✅ Wilaya ${n} – ${c} commune(s)`,
+    toast_farms_yes:  (c, n) => `🌾 ${c} exploitation(s) dans ${n}`,
+    toast_farms_no:   n => `Aucune exploitation enregistrée dans ${n}`,
+    status_wilaya:    n => `Wilaya ${n}`,
+    status_commune:   (w, c, f) => `${w} / ${c} – ${f} exploitation(s)`,
+    count_farms:      (f, n) => `${f} exploitation(s) dans ${n}`,
+    popup_close:      '✕ Fermer',
+    popup_details:    '📋 Détails',
+    popup_wx_loading: 'Chargement météo en cours...',
+    popup_wx_source:  t => `Source: Open-Meteo • Ressenti ${t}°C`,
+    fs_title:         '🌾 Exploitations',
+    fs_search_ph:     'Rechercher une exploitation...',
+    fs_empty:         'Aucune exploitation',
+    fs_no_results:    'Aucun résultat',
+    fs_loading:       'Chargement...',
+    fs_item_meta:     (id, surf) => `#${id}${surf ? ' · ' + surf + ' ha' : ''}`,
+    dr_info:          '📋 Informations du recensement',
+    dr_surf:          '📐 Superficies (ha)',
+    dr_cult:          '🌾 Cultures',
+    dr_trees:         '🌳 Arbres',
+    dr_cheptel:       '🐑 Cheptel',
+    dr_bovins:        '🐄 Bovins',
+    dr_poultry:       '🐔 Aviculture',
+    dr_bees:          '🍯 Apiculture',
+    dr_irrigation:    '💧 Irrigation',
+    dr_buildings:     '🏗️ Bâtiments',
+    dr_equipment:     '🚜 Matériels',
+    dr_household:     '🏠 Ménage agricole',
+    dr_inputs:        '🧪 Intrants',
+    dr_campagne:      'Campagne',
+    dr_date:          'Date',
+    dr_status:        'Statut',
+    dr_year:          'Année',
+    dr_dry:           'Sec',
+    dr_irrigated:     'Irrigué',
+    dr_tree_unit:     'arbres',
+    dr_female:        'femelles',
+    dr_persons:       'Personnes',
+    dr_adults:        'Adultes',
+    dr_children:      'Enfants',
+    dr_legal:         'Statut juridique',
+    dr_activity:      'Activité',
+    dr_built:         'Surface bâtie',
+    dr_unbuilt:       'Surface non bâtie',
+    dr_exploitant:    'Exploitant',
+    dr_weather:       '🌡️ Conditions météo actuelles',
+    dr_heat:          'Température',
+    dr_humidity:      'Humidité',
+    dr_wind:          'Vent',
+    dr_km_h:          'km/h',
+    dr_ha:            'ha',
+    dr_m2:            'm²',
+    dr_nodata:        '—',
+    dr_loading_data:  'Chargement des données...',
+    dr_no_census:     'Aucun recensement',
+    dr_no_census_msg: 'Aucun recensement effectué pour cette exploitation',
+    dr_err_load:      'Erreur lors du chargement des données',
+    dr_loading_title: 'Chargement...',
+    tag_selected_seeds: 'Semences sélectionnées',
+    tag_cert_seeds:     'Semences certifiées',
+    tag_bio:            'Biologique',
+    tag_nitrogen:       'Engrais azotés',
+    tag_phosphate:      'Engrais phosphatés',
+    tag_organic:        'Fumier organique',
+    tag_pesticides:     'Produits phytosanitaires',
+    farm_label:         n => `Exploitation #${n}`,
+    lang_current:  'Français',
+    lang_alt:      'العربية',
+    lang_dir:      'ltr',
+    lang_code:     'fr',
+  }
+};
 
-    function disposeMap(){
-        if (invalidateTimer) {
-            clearTimeout(invalidateTimer);
-            invalidateTimer = null;
+let LANG = 'ar';
+const t = key => I18N[LANG][key] ?? I18N['ar'][key] ?? key;
+
+function applyLang() {
+  const lng = I18N[LANG];
+  document.documentElement.lang = lng.lang_code;
+  document.documentElement.dir  = lng.lang_dir;
+  document.querySelectorAll('#content [data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (lng[key] && typeof lng[key] === 'string') el.textContent = lng[key];
+  });
+  document.querySelectorAll('#content [data-i18n-ph]').forEach(el => {
+    const key = el.getAttribute('data-i18n-ph');
+    if (lng[key] && typeof lng[key] === 'string') el.placeholder = lng[key];
+  });
+  document.getElementById('lb-cur').textContent = lng.lang_current;
+  document.getElementById('lb-alt').textContent = lng.lang_alt;
+  document.title = LANG === 'ar' ? 'خريطة SIG الفلاحية – الجزائر' : 'Carte SIG Agricole – Algérie';
+  const fsSearch = document.getElementById('fs-search');
+  if (fsSearch) fsSearch.placeholder = lng.fs_search_ph;
+}
+
+// ═══════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════
+const API = (window.APP_CONFIG && window.APP_CONFIG.apiBase) || '/api';
+
+// ─── REFS (lazy) ───
+let _R = {};
+function ref(id) { if (!_R[id]) _R[id] = document.getElementById(id); return _R[id]; }
+
+// ─── State ───
+let allFarms = [];
+let farmMarkers = {};
+let activeFarmId = null;
+let map = null;
+let farmLG = null;
+let wilayaLayersMap = {};
+let WILAYAS_LAYER = null;
+let selWLayer = null, selCLayer = null;
+let selW = null, selC = null;
+let WLIST = [], cFull = [];
+let alive = false;
+
+const STYLE_DEFAULT  = { color:'#9a975b', weight:1.8, opacity:.9, fillOpacity:.08, fillColor:'#1c5433' };
+const STYLE_SELECTED = { color:'#d4af37', weight:3,   opacity:1,  fillOpacity:.18, fillColor:'#3da860' };
+
+// ─── HELPERS ───
+const showLoader = m => { var el = ref('lmsg'); if (el) el.textContent = m || t('loader_init'); var l = ref('sig-loader'); if (l) l.classList.remove('hidden'); };
+const hideLoader = () => { var l = ref('sig-loader'); if (l) l.classList.add('hidden'); };
+let toastT;
+const showToast = (m, d=2600) => {
+  var el = ref('sig-toast');
+  if (!el) return;
+  el.textContent = m;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), d);
+};
+
+async function apiFetch(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+// ═══════════════════════════════════════════════
+//  GeoJSON الولايات
+// ═══════════════════════════════════════════════
+function loadWilayasGeoJSON() {
+  fetch('./data/wilayas.geojson')
+    .then(res => res.json())
+    .then(data => {
+      WILAYAS_LAYER = L.geoJSON(data, {
+        style: STYLE_DEFAULT,
+        onEachFeature: (feature, layer) => {
+          const nameFr = (
+            feature.properties?.NL_NAME_1 ||
+            feature.properties?.VARNAME_1 ||
+            feature.properties?.NAME_1    ||
+            feature.properties?.name      || ''
+          ).trim();
+          if (nameFr) {
+            layer.bindTooltip(nameFr, { direction:'center', permanent:false });
+            wilayaLayersMap[nameFr.toLowerCase()] = layer;
+          }
+          layer.on('click', () => {
+            if (map) map.flyToBounds(layer.getBounds(), { padding:[20,20], duration:.8 });
+          });
         }
-        if (viewportLoadTimer) {
-            clearTimeout(viewportLoadTimer);
-            viewportLoadTimer = null;
-        }
-        if (map) {
-            map.remove();
-            map = null;
-        }
-        exploitationsLayer = null;
-        exploitationMarkersById = {};
-        wilayasLayer = null;
-        communesLayer = null;
-        allFeatures = [];
-        filteredFeatures = [];
-        var offlineBanner = document.getElementById('sig-offline-banner');
-        if (offlineBanner) { offlineBanner.classList.add('sig-hidden'); }
+      });
+      if (WILAYAS_LAYER && map) WILAYAS_LAYER.addTo(map);
+    })
+    .catch(() => showToast(t('err_geojson')));
+}
+
+function highlightWilayaLayer(nomFr, nomAr) {
+  if (selWLayer) { selWLayer.setStyle(STYLE_DEFAULT); selWLayer = null; }
+  const key = (nomFr||'').toLowerCase();
+  let found = wilayaLayersMap[key];
+  if (!found) {
+    for (const [k, lyr] of Object.entries(wilayaLayersMap)) {
+      if (k.includes(key)||key.includes(k)) { found=lyr; break; }
     }
-
-    function updateCount(count) {
-        var cnt = document.getElementById('sig-count');
-        if (!cnt) return;
-        var lang = (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
-            var countText = count + ' ' + (lang === 'ar' ? 'مستغلة' : 'exploitation(s)');
-            cnt.setAttribute('data-i18n', 'exploitations_count_label');
-            cnt.setAttribute('data-ar', count + ' مستغلة');
-            cnt.setAttribute('data-fr', count + ' exploitation(s)');
-            cnt.textContent = countText;
-        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
-            window.I18n.applyTranslations(cnt);
-        }
+  }
+  if (!found && nomAr) {
+    const keyAr = nomAr.toLowerCase();
+    for (const [k, lyr] of Object.entries(wilayaLayersMap)) {
+      if (k.includes(keyAr)||keyAr.includes(k)) { found=lyr; break; }
     }
-
-    function normalizeId(value) {
-        if (value === null || value === undefined || value === '') return null;
-        var n = Number(value);
-        return Number.isFinite(n) ? n : null;
-    }
-
-    function getLang() {
-        return (window.I18n && typeof window.I18n.getLanguage === 'function') ? window.I18n.getLanguage() : 'fr';
-    }
-
-    function cleanLabel(value) {
-        if (value === null || value === undefined) return '';
-        var text = String(value).trim();
-        if (!text) return '';
-        var lowered = text.toLowerCase();
-        if (lowered === 'na' || lowered === 'n/a' || lowered === 'null' || lowered === 'none' || lowered === '-') {
-            return '';
-        }
-        return text;
-    }
-
-    function pickLocalizedLabel(frValue, arValue, fallbackValue) {
-        var fr = cleanLabel(frValue);
-        var ar = cleanLabel(arValue);
-        var fallback = cleanLabel(fallbackValue);
-        if (getLang() === 'ar') {
-            return ar || fr || fallback;
-        }
-        return fr || ar || fallback;
-    }
-
-    function getExploitationDisplayName(props) {
-        if (!props) return '-';
-        return getLang() === 'ar'
-            ? (props.nom_exploitation_ar || props.nom_exploitation_fr || ('#' + (props.id || '')))
-            : (props.nom_exploitation_fr || props.nom_exploitation_ar || ('#' + (props.id || '')));
-    }
-
-    function getMarkerLayer() {
-        if (typeof L !== 'undefined' && typeof L.markerClusterGroup === 'function') {
-            return L.markerClusterGroup({
-                showCoverageOnHover: false,
-                spiderfyOnMaxZoom: true,
-                disableClusteringAtZoom: 14,
-                maxClusterRadius: 55
-            });
-        }
-        return L.layerGroup();
-    }
-
-    function resetWilayaStyle() {
-        if (!wilayasLayer) return;
-        wilayasLayer.eachLayer(function (layer) {
-            var feat = layer.feature || {};
-            var wid = normalizeId(feat.id || (feat.properties && feat.properties.id));
-            var active = selectedWilayaId && wid === selectedWilayaId;
-            layer.setStyle({
-                color: active ? '#175cd3' : '#1C4B2D',
-                weight: active ? 3 : 1.5,
-                fillOpacity: active ? 0.2 : 0.05,
-                fillColor: active ? '#1570ef' : '#1C4B2D'
-            });
-        });
-    }
-
-    function resetCommuneStyle() {
-        if (!communesLayer) return;
-        communesLayer.eachLayer(function (layer) {
-            var feat = layer.feature || {};
-            var cid = normalizeId(feat.id || (feat.properties && feat.properties.id));
-            var active = selectedCommuneId && cid === selectedCommuneId;
-            layer.setStyle({
-                color: active ? '#b54708' : '#98a2b3',
-                weight: active ? 2.5 : 1.2,
-                fillOpacity: active ? 0.15 : 0.04,
-                fillColor: active ? '#f79009' : '#98a2b3'
-            });
-        });
-    }
-
-    function applyMarkerHighlight() {
-        Object.keys(exploitationMarkersById).forEach(function (idKey) {
-            var marker = exploitationMarkersById[idKey];
-            var active = Number(idKey) === selectedExploitationId;
-            if (marker && typeof marker.setStyle === 'function') {
-                marker.setStyle({
-                    radius: active ? 10 : 7,
-                    fillColor: active ? '#1570ef' : '#D4AF37',
-                    color: active ? '#1d2939' : '#1C4B2D',
-                    weight: active ? 2.2 : 1.5,
-                    fillOpacity: active ? 0.95 : 0.85
-                });
-            }
-        });
-    }
-
-    function buildActionButtons(props) {
-        var id = normalizeId(props.id);
-        if (!id) return '';
-        var expId = normalizeId(props.exploitant_id);
-
-        // Determine current user role for conditional buttons
-        var role = '';
-        try {
-            var user = window.currentUser || (window.App && window.App.user) || null;
-            if (user && user.role) role = String(user.role).toLowerCase();
-        } catch (_) {}
-
-        var t = window.t || function (k, fb) { return fb || k; };
-        var btns = '<div class="sig-popup-actions">';
-
-        btns += '<button class="sig-popup-btn primary" onclick="window.SIGNav.goExploitation(' + id + ')">'
-            + '<i class="fas fa-tractor"></i> ' + t('sig_view_exploitation', 'Exploitation') + '</button>';
-
-        if (expId) {
-            btns += '<button class="sig-popup-btn" onclick="window.SIGNav.goExploitant(' + expId + ')">'
-                + '<i class="fas fa-user"></i> ' + t('sig_view_exploitant', 'Exploitant') + '</button>';
-        }
-
-        btns += '<button class="sig-popup-btn" onclick="window.SIGNav.goDossiers(' + id + ')">'
-            + '<i class="fas fa-folder-open"></i> ' + t('sig_view_dossiers', 'Dossiers') + '</button>';
-
-        // Agents can initiate new dossier directly
-        if (role === 'agent') {
-            btns += '<button class="sig-popup-btn" onclick="window.SIGNav.createDossier(' + id + ')">'
-                + '<i class="fas fa-plus"></i> ' + t('sig_create_dossier', 'Nouveau dossier') + '</button>';
-        }
-
-        btns += '</div>';
-        return btns;
-    }
-
-    function buildPopupHtml(props, exploitantName) {
-        var exploitationName = getExploitationDisplayName(props);
-        var displayExploitant = exploitantName !== undefined && exploitantName !== null ? exploitantName : '…';
-        var activite = activiteNameById[normalizeId(props.activite_exploitation_id)] || '-';
-        var batie = Number(props.superficie_batie || 0);
-        var nonBatie = Number(props.superficie_non_batie || 0);
-        var totale = (Number.isFinite(batie) ? batie : 0) + (Number.isFinite(nonBatie) ? nonBatie : 0);
-        var t = window.t || function (k, fb) { return fb || k; };
-        var areaLabel = t('area_ha', 'Superficie') + ': ' + (totale > 0 ? totale.toFixed(2) : '-') + ' ha';
-        var exploitantLabel = t('exploitant', 'Exploitant') + ': ' + escapeHtml(displayExploitant);
-        var activiteLabel = t('activity', 'Activite') + ': ' + escapeHtml(activite);
-
-        return '<b class="leaflet-popup-title">' + escapeHtml(exploitationName) + '</b><br>'
-            + '<small>' + exploitantLabel + '</small><br>'
-            + '<small>' + activiteLabel + '</small><br>'
-            + '<small>' + escapeHtml(areaLabel) + '</small>'
-            + buildActionButtons(props);
-    }
-
-    function buildPopup(props) {
-        var expId = normalizeId(props.exploitant_id);
-        // Use cached name if available; otherwise placeholder (will be updated on click)
-        var cached = (expId !== null && exploitantNameById[expId] !== undefined)
-            ? exploitantNameById[expId]
-            : undefined;
-        return buildPopupHtml(props, cached);
-    }
-
-    // A-13: Fetch exploitant name on demand (replaces bulk load)
-    async function fetchExploitantName(exploitantId) {
-        var id = normalizeId(exploitantId);
-        if (!id) return null;
-        if (exploitantNameById[id] !== undefined) return exploitantNameById[id]; // cache hit
-        exploitantNameById[id] = null; // mark as in-flight to prevent duplicate requests
-        try {
-            var e = await Api.request('/exploitants/' + id, { method: 'GET', silent: true });
-            if (e) {
-                var full = getLang() === 'ar'
-                    ? ((e.nom_ar || e.nom_fr || '') + ' ' + (e.prenom_ar || e.prenom_fr || '')).trim()
-                    : ((e.nom_fr || e.nom_ar || '') + ' ' + (e.prenom_fr || e.prenom_ar || '')).trim();
-                exploitantNameById[id] = full || ('#' + id);
-            }
-        } catch (_) {}
-        return exploitantNameById[id];
-    }
-
-    function populateExploitationList(features) {
-        var container = document.getElementById('sig-exploitation-list');
-        if (!container) return;
-        container.innerHTML = '';
-
-        if (!features || !features.length) {
-            container.innerHTML = '<div class="table-state-cell">' + (window.t ? window.t('no_data') : 'Aucune donnée') + '</div>';
-            return;
-        }
-
-        var sorted = features.slice().sort(function (a, b) {
-            var an = getExploitationDisplayName(a.properties || {});
-            var bn = getExploitationDisplayName(b.properties || {});
-            return an.localeCompare(bn);
-        });
-
-        sorted.forEach(function (feature) {
-            var props = feature.properties || {};
-            var id = normalizeId(props.id || feature.id);
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'sig-exploitation-item' + (id === selectedExploitationId ? ' active' : '');
-            btn.textContent = getExploitationDisplayName(props);
-            btn.onclick = function () {
-                window.selectSIGExploitation(id);
-            };
-            container.appendChild(btn);
-        });
-    }
-
-    function ensureVisibleSelectedExploitation(baseFeatures) {
-        if (!selectedExploitationId) return baseFeatures;
-        var hasSelected = baseFeatures.some(function (f) {
-            var props = f.properties || {};
-            return normalizeId(props.id || f.id) === selectedExploitationId;
-        });
-        if (hasSelected) return baseFeatures;
-
-        var selected = allFeatures.find(function (f) {
-            var props = f.properties || {};
-            return normalizeId(props.id || f.id) === selectedExploitationId;
-        });
-        if (!selected) return baseFeatures;
-        return baseFeatures.concat([selected]);
-    }
-
-    function renderPoints(features){
-        if(exploitationsLayer){ map.removeLayer(exploitationsLayer); }
-        exploitationMarkersById = {};
-        exploitationsLayer = getMarkerLayer();
-
-        if(!features || features.length === 0) {
-            exploitationsLayer.addTo(map);
-            return;
-        }
-
-        features.forEach(function (feat) {
-            if (!feat || !feat.geometry || feat.geometry.type !== 'Point') return;
-            var coords = feat.geometry.coordinates || [];
-            if (coords.length < 2) return;
-            var latlng = L.latLng(coords[1], coords[0]);
-            var props = feat.properties || {};
-            var id = normalizeId(props.id || feat.id);
-
-            var marker = L.circleMarker(latlng, {
-                radius: 7,
-                fillColor: '#D4AF37',
-                color: '#1C4B2D',
-                weight: 1.5,
-                opacity: 1,
-                fillOpacity: 0.85
-            });
-            marker.bindPopup(buildPopup(props));
-            marker.on('click', function () {
-                selectedExploitationId = id;
-                applyMarkerHighlight();
-                populateExploitationList(filteredFeatures);
-                // A-13: fetch exploitant name + weather on demand
-                var expId = normalizeId(props.exploitant_id);
-                var latlng = marker.getLatLng();
-                fetchWeatherForPopup(latlng.lat, latlng.lng).then(function (wx) {
-                    var pName = exploitantNameById[expId];
-                    if (pName === undefined) {
-                        fetchExploitantName(expId).then(function (name) {
-                            if (marker.isPopupOpen && marker.isPopupOpen()) {
-                                marker.setPopupContent(buildPopupHtmlWithWeather(props, name, wx));
-                            }
-                        });
-                    } else {
-                        if (marker.isPopupOpen && marker.isPopupOpen()) {
-                            marker.setPopupContent(buildPopupHtmlWithWeather(props, pName, wx));
-                        }
-                    }
-                });
-                if (expId !== null && exploitantNameById[expId] === undefined) {
-                    fetchExploitantName(expId);
-                }
-            });
-
-            if (id != null) exploitationMarkersById[id] = marker;
-            exploitationsLayer.addLayer(marker);
-        });
-
-        exploitationsLayer.addTo(map);
-        applyMarkerHighlight();
-    }
-
-    function applyFiltersAndRender() {
-        var features = allFeatures.slice();
-        if (selectedCommuneId) {
-            features = features.filter(function (f) {
-                var p = f.properties || {};
-                return normalizeId(p.commune_id) === selectedCommuneId;
-            });
-        } else if (selectedWilayaId) {
-            features = features.filter(function (f) {
-                var p = f.properties || {};
-                var communeId = normalizeId(p.commune_id);
-                var commune = communeById[communeId];
-                return commune && normalizeId(commune.wilaya_id) === selectedWilayaId;
-            });
-        }
-
-        filteredFeatures = ensureVisibleSelectedExploitation(features);
-        renderPoints(filteredFeatures);
-        populateExploitationList(filteredFeatures);
-        updateCount(filteredFeatures.length);
-    }
-
-    function fitLayerBounds(layer, maxZoom) {
-        if (!map || !layer) return;
-        var bounds = layer.getBounds && layer.getBounds();
-        if (bounds && bounds.isValid && bounds.isValid()) {
-            map.fitBounds(bounds, { maxZoom: maxZoom || 11, padding: [20, 20] });
-        }
-    }
-
-    async function loadLookups() {
-        try {
-            var activities = await Api.request('/type_activites/?skip=0&limit=500', { method: 'GET', auth: false, silent: true });
-            (activities || []).forEach(function (a) {
-                var id = normalizeId(a.id);
-                if (!id) return;
-                activiteNameById[id] = (getLang() === 'ar' ? (a.nom_ar || a.nom_fr) : (a.nom_fr || a.nom_ar)) || ('#' + id);
-            });
-        } catch (_) {}
-
-        // A-13: exploitant names are loaded on-demand via fetchExploitantName()
-        // (removed bulk GET /exploitants/?limit=5000 to avoid N×8kB payload on page load)
-
-        try {
-            var exploitations = await Api.request('/exploitations/?skip=0&limit=5000', { method: 'GET', silent: true });
-            (exploitations || []).forEach(function (e) {
-                var id = normalizeId(e.id);
-                if (!id) return;
-                exploitationById[id] = e;
-            });
-        } catch (_) {}
-    }
-
-    async function loadWilayas() {
-        var geojsonItems = [];
-        var items = [];
-        try {
-            var geojson = await Api.request('/wilayas/geojson?skip=0&limit=200', { method: 'GET', auth: false, silent: true });
-            if (geojson && geojson.features && geojson.features.length) {
-                if (wilayasLayer) map.removeLayer(wilayasLayer);
-
-                wilayasLayer = L.geoJSON(geojson, {
-                    style: { color: '#1C4B2D', weight: 1.5, fillOpacity: 0.05, fillColor: '#1C4B2D' },
-                    onEachFeature: function (feat, layer) {
-                        var p = feat.properties || {};
-                        var n = pickLocalizedLabel(p.nom_fr, p.nom_ar, p.nom);
-                        var id = normalizeId(feat.id || p.id);
-                        var code = p.code;
-                        if (id && code != null) wilayaCodeById[id] = String(code);
-                        if (n) layer.bindTooltip(n, { direction: 'center', className: 'leaflet-wilaya-tooltip' });
-                    }
-                }).addTo(map);
-
-                geojsonItems = (geojson.features || []).map(function (f) {
-                    var p = f.properties || {};
-                    return {
-                        value: normalizeId(f.id || p.id),
-                        label: pickLocalizedLabel(p.nom_fr, p.nom_ar, p.nom || String(p.id || '')),
-                        code: p.code || ''
-                    };
-                }).filter(function (x) { return x.value != null; });
-            }
-        } catch (e) {
-            console.warn('wilayas geojson unavailable', e);
-        }
-
-        try {
-            var rows = await Api.request('/wilayas/?skip=0&limit=200', { method: 'GET', auth: false, silent: true });
-            var normalizedRows = Array.isArray(rows)
-                ? rows
-                : (rows && Array.isArray(rows.items) ? rows.items : []);
-
-            items = normalizedRows.map(function (w) {
-                return {
-                    value: normalizeId(w.id),
-                    label: pickLocalizedLabel(w.nom_fr, w.nom_ar, String(w.id || '')),
-                    code: w.code || ''
-                };
-            }).filter(function (x) { return x.value != null; });
-        } catch (e) {
-            console.warn('wilayas list unavailable', e);
-        }
-
-        if (!items.length) {
-            items = geojsonItems.slice();
-        }
-
-        if (!items.length) {
-            try {
-                var res = await fetch('/api/wilayas/?skip=0&limit=200');
-                if (res.ok) {
-                    var raw = await res.json();
-                    var rawRows = Array.isArray(raw)
-                        ? raw
-                        : (raw && Array.isArray(raw.items) ? raw.items : []);
-                    items = rawRows.map(function (w) {
-                        return {
-                            value: normalizeId(w.id),
-                            label: pickLocalizedLabel(w.nom_fr, w.nom_ar, String(w.id || '')),
-                            code: w.code || ''
-                        };
-                    }).filter(function (x) { return x.value != null; });
-                }
-            } catch (e) {
-                console.warn('wilayas fetch fallback unavailable', e);
-            }
-        }
-
-        items.sort(function (a, b) {
-            var ac = String(a.code || '').padStart(2, '0');
-            var bc = String(b.code || '').padStart(2, '0');
-            return ac.localeCompare(bc);
-        });
-
-        if (!items.length) {
-            if (window.UI && typeof window.UI.showError === 'function') {
-                window.UI.showError(window.t ? window.t('map_load_error') : 'map_load_error');
-            }
-        }
-
-        populateWilayaSelect(items);
-        resetWilayaStyle();
-    }
-
-    function ensureWilayaSelectLoaded() {
-        var sel = document.getElementById('sig-wilaya');
-        if (!sel || !alive || wilayaLoadRetryDone) return;
-        if ((sel.options && sel.options.length > 1)) return;
-
-        wilayaLoadRetryDone = true;
-        loadWilayas()
-            .then(function () {
-                applyFiltersAndRender();
-            })
-            .catch(function (e) {
-                console.warn('ensureWilayaSelectLoaded', e);
-            });
-    }
-
-    function populateWilayaSelect(items){
-        var sel = document.getElementById('sig-wilaya');
-        if(!sel) return;
-        sel.innerHTML = '<option value="" data-i18n="all_wilayas">Toutes les wilayas</option>';
-        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
-            window.I18n.applyTranslations(sel);
-        }
-        items.forEach(function(item){
-            var opt = document.createElement('option');
-            opt.value = item.value;
-            var code = String(item.code || '').trim();
-            opt.textContent = code ? (code + ' - ' + item.label) : item.label;
-            sel.appendChild(opt);
-        });
-    }
-
-    async function loadCommunesForWilaya(wilayaId) {
-        var sel = document.getElementById('sig-commune');
-        if (sel) {
-            sel.disabled = !wilayaId;
-            sel.innerHTML = '<option value="" data-i18n="all_communes">Toutes les communes</option>';
-            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
-                window.I18n.applyTranslations(sel);
-            }
-        }
-
-        if (communesLayer) {
-            map.removeLayer(communesLayer);
-            communesLayer = null;
-        }
-        communeById = {};
-
-        if (!wilayaId) return;
-
-        var options = [];
-        try {
-            var geojson = await Api.request('/communes/geojson?skip=0&limit=5000&wilaya_id=' + wilayaId, { method: 'GET', auth: false, silent: true });
-            if (geojson && geojson.features && geojson.features.length) {
-                communesLayer = L.geoJSON(geojson, {
-                    style: { color: '#98a2b3', weight: 1.2, fillOpacity: 0.04, fillColor: '#98a2b3' },
-                    onEachFeature: function (feat, layer) {
-                        var p = feat.properties || {};
-                        var id = normalizeId(feat.id || p.id);
-                        var nameLabel = pickLocalizedLabel(p.nom_fr, p.nom_ar, String(p.id || id || ''));
-                        if (id) communeById[id] = {
-                            id: id,
-                            wilaya_id: normalizeId(p.wilaya_id),
-                            nom_fr: cleanLabel(p.nom_fr),
-                            nom_ar: cleanLabel(p.nom_ar),
-                            layer: layer
-                        };
-                        var label = nameLabel;
-                        if (label) layer.bindTooltip(label, { direction: 'center' });
-                    }
-                }).addTo(map);
-
-                options = (geojson.features || []).map(function (f) {
-                    var p = f.properties || {};
-                    return {
-                        value: normalizeId(f.id || p.id),
-                        label: pickLocalizedLabel(p.nom_fr, p.nom_ar, String(p.id || ''))
-                    };
-                }).filter(function (x) { return x.value != null; });
-            }
-        } catch (e) {
-            console.warn('communes geojson unavailable', e);
-        }
-
-        if (!options.length) {
-            var rows = await Api.request('/communes/wilaya/' + wilayaId, { method: 'GET', auth: false, silent: true });
-            options = (rows || []).map(function (c) {
-                var id = normalizeId(c.id);
-                if (id) {
-                    communeById[id] = {
-                        id: id,
-                        wilaya_id: normalizeId(c.wilaya_id),
-                        nom_fr: cleanLabel(c.nom_fr),
-                        nom_ar: cleanLabel(c.nom_ar),
-                        layer: null
-                    };
-                }
-                return {
-                    value: id,
-                    label: pickLocalizedLabel(c.nom_fr, c.nom_ar, String(c.id || ''))
-                };
-            }).filter(function (x) { return x.value != null; });
-        }
-
-        options.sort(function (a, b) { return a.label.localeCompare(b.label); });
-        options.forEach(function (item) {
-            var opt = document.createElement('option');
-            opt.value = item.value;
-            opt.textContent = item.label;
-            sel.appendChild(opt);
-        });
-        resetCommuneStyle();
-    }
-
-    function buildViewportBbox() {
-        if (!map || typeof map.getBounds !== 'function') return null;
-        var bounds = map.getBounds();
-        if (!bounds || !bounds.isValid || !bounds.isValid()) return null;
-        var west = bounds.getWest();
-        var south = bounds.getSouth();
-        var east = bounds.getEast();
-        var north = bounds.getNorth();
-        return [west, south, east, north].map(function (v) { return Number(v).toFixed(6); }).join(',');
-    }
-
-    function scheduleViewportReload(force) {
-        if (!alive || !map) return;
-        if (viewportLoadTimer) {
-            clearTimeout(viewportLoadTimer);
-        }
-        viewportLoadTimer = setTimeout(function () {
-            loadExploitationsForViewport(!!force);
-        }, 240);
-    }
-
-    async function loadExploitationsForViewport(force) {
-        var bbox = buildViewportBbox();
-        if (!bbox) return;
-
-        if (!force && lastViewportBbox === bbox) {
-            return;
-        }
-
-        lastViewportBbox = bbox;
-        var requestSeq = ++viewportRequestSeq;
-        var geojson = null;
-        try {
-            geojson = await Api.getExploitationsGeoJSON({
-                skip: 0,
-                limit: 5000,
-                bbox: bbox,
-                commune_id: selectedCommuneId || null,
-            });
-        } catch (e) {
-            console.warn('exploitations geojson unavailable', e);
-        }
-
-        if (requestSeq !== viewportRequestSeq || !alive) {
-            return;
-        }
-
-        if (!geojson || !geojson.features) {
-            try {
-                var rows = await Api.request('/exploitations/?skip=0&limit=5000', { method: 'GET', silent: true });
-                geojson = {
-                    type: 'FeatureCollection',
-                    features: (rows || []).filter(function (r) {
-                        return r && r.latitude != null && r.longitude != null;
-                    }).map(function (r) {
-                        return {
-                            type: 'Feature',
-                            id: r.id,
-                            geometry: { type: 'Point', coordinates: [Number(r.longitude), Number(r.latitude)] },
-                            properties: r
-                        };
-                    })
-                };
-            } catch (fallbackErr) {
-                console.warn('exploitations fallback unavailable', fallbackErr);
-                geojson = { type: 'FeatureCollection', features: [] };
-            }
-        }
-
-        allFeatures = (geojson && geojson.features) ? geojson.features : [];
-
-        allFeatures.forEach(function (f) {
-            var props = f.properties || {};
-            var id = normalizeId(props.id || f.id);
-            if (!id) return;
-            var extra = exploitationById[id] || {};
-            props.activite_exploitation_id = props.activite_exploitation_id || extra.activite_exploitation_id;
-            props.superficie_batie = props.superficie_batie != null ? props.superficie_batie : extra.superficie_batie;
-            props.superficie_non_batie = props.superficie_non_batie != null ? props.superficie_non_batie : extra.superficie_non_batie;
-            f.properties = props;
-        });
-
-        applyFiltersAndRender();
-    }
-
-    // A-14: RBAC-differentiated UX — role badge + navigation helpers
-    var _currentUserCache = null;
-
-    async function loadCurrentUser() {
-        if (_currentUserCache) return _currentUserCache;
-        try {
-            var u = window.currentUser || (window.App && window.App.user) || null;
-            if (u && u.role) { _currentUserCache = u; return u; }
-            u = await Api.request('/auth/me', { method: 'GET', silent: true });
-            if (u) { _currentUserCache = u; return u; }
-        } catch (_) {}
-        return null;
-    }
-
-    async function applyRoleUX() {
-        var badge = document.getElementById('sig-role-badge');
-        if (!badge) return;
-        var user = await loadCurrentUser();
-        if (!user) return;
-
-        var role = String(user.role || '').toLowerCase();
-        var t = window.t || function (k, fb) { return fb || k; };
-        var labelKey = 'sig_role_' + role;
-        var defaultLabels = {
-            agent: 'Agent — territoire restreint',
-            controleur: 'Contrôleur — wilaya(s) assignée(s)',
-            supervisor: 'Superviseur — portée nationale',
-            admin: 'Administrateur — portée nationale'
-        };
-        var label = t(labelKey, defaultLabels[role] || role);
-        var icon = { agent: 'fa-user-shield', controleur: 'fa-search', supervisor: 'fa-eye', admin: 'fa-cog' }[role] || 'fa-user';
-
-        badge.innerHTML = '<i class="fas ' + icon + '"></i> ' + escapeHtml(label);
-        badge.className = 'sig-role-badge role-' + role;
-        badge.classList.remove('sig-hidden');
-
-        if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
-            window.I18n.applyTranslations(badge.parentElement);
-        }
-    }
-
-    async function updateWeatherBar(lat, lng, locationName) {
-        var bar = document.getElementById('sig-weather-bar');
-        var icon = document.getElementById('sig-wb-icon');
-        var loc = document.getElementById('sig-wb-location');
-        var data = document.getElementById('sig-wb-data');
-        if (!bar || !icon || !loc || !data) return;
-        bar.classList.remove('sig-hidden');
-        loc.textContent = locationName || '—';
-        var t = window.t || function (k, fb) { return fb || k; };
-        data.innerHTML = '<span class="sig-wb-loading">' + t('weather_loading', 'Chargement météo...') + '</span>';
-        lastWeatherLatLng = { lat: lat, lng: lng };
-        try {
-            var wx = await fetch('/api/climat/actuel?lat=' + lat + '&lon=' + lng, { method: 'GET' });
-            if (!wx.ok) throw new Error('HTTP ' + wx.status);
-            var json = await wx.json();
-            icon.textContent = json.icon || '🌡️';
-            data.innerHTML =
-                '<span class="sig-wb-temp">' + (json.temperature != null ? json.temperature + '°C' : '—') + '</span>' +
-                '<span>💧 ' + (json.humidity != null ? json.humidity + '%' : '—') + '</span>' +
-                '<span>🌬️ ' + (json.wind_speed != null ? json.wind_speed + ' km/h' : '—') + '</span>' +
-                (json.description ? '<span>' + json.description + '</span>' : '');
-        } catch (e) {
-            data.innerHTML = '<span style="color:#f99;font-size:11px">' + t('weather_unavailable', 'Météo indisponible') + '</span>';
-        }
-    }
-
-    async function fetchWeatherForPopup(lat, lng) {
-        try {
-            var wx = await fetch('/api/climat/actuel?lat=' + lat + '&lon=' + lng, { method: 'GET' });
-            if (!wx.ok) return null;
-            return await wx.json();
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function buildPopupHtmlWithWeather(props, exploitantName, wx) {
-        var baseHtml = buildPopupHtml(props, exploitantName);
-        if (wx) {
-            var wxHtml = '<div class="sig-popup-weather"><div class="sig-popup-wx-title">🌡️ ' + (window.t ? window.t('weather_current_title') : 'Météo actuelle') + '</div>' +
-                '<div class="sig-popup-wx-row">' +
-                '<span>' + (wx.icon || '🌡️') + ' ' + (wx.temperature != null ? wx.temperature + '°C' : '—') + '</span>' +
-                '<span>💧 ' + (wx.humidity != null ? wx.humidity + '%' : '—') + '</span>' +
-                '<span>🌬️ ' + (wx.wind_speed != null ? wx.wind_speed + ' km/h' : '—') + '</span>' +
-                '</div></div>';
-            return baseHtml + wxHtml;
-        }
-        return baseHtml;
-    }
-
-    // A-12: SIG navigation helpers (contextual action menu)
-    window.SIGNav = {
-        goExploitation: function (id) {
-            window.location.hash = '#exploitations';
-        },
-        goExploitant: function (expId) {
-            // Store target exploitant ID to highlight on the exploitants page
-            try { sessionStorage.setItem('focus_exploitant', String(expId)); } catch (_) {}
-            window.location.hash = '#exploitants';
-        },
-        goDossiers: function (exploitationId) {
-            try { sessionStorage.setItem('focus_exploitation', String(exploitationId)); } catch (_) {}
-            window.location.hash = '#recensements';
-        },
-        createDossier: function (exploitationId) {
-            try { sessionStorage.setItem('focus_exploitation', String(exploitationId)); } catch (_) {}
-            window.location.hash = '#census-wizard';
-        }
-    };
-
-    function initMap(){
-        if (!alive) return;
-        disposeMap();
-        wilayaLoadRetryDone = false;
-
-    // Leaflet should be loaded in master.html
-    if(typeof L === 'undefined'){
-        document.getElementById('sig-map-container').innerHTML=
-            '<div class="app-state app-state-error"><i class="fas fa-exclamation-triangle app-state-icon"></i>' + (window.t ? window.t('leaflet_unavailable') : 'leaflet_unavailable') + '</div>';
-        return;
-    }
-
-    map = L.map('sig-map-container').setView([28.0339, 1.6596], 5);
-
-    var tileErrorCount = 0;
-    var offlineBanner = document.getElementById('sig-offline-banner');
-
-    var tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://www.openstreetmap.org/">OpenStreetMap</a>',
-        maxZoom: 18
-    }).addTo(map);
-
-    /* Show offline banner after 3 consecutive tile errors; hide on first success */
-    tileLayer.on('tileerror', function () {
-        tileErrorCount++;
-        if (tileErrorCount >= 3 && offlineBanner) {
-            offlineBanner.classList.remove('sig-hidden');
-            if (window.I18n && typeof window.I18n.applyTranslations === 'function') {
-                window.I18n.applyTranslations(offlineBanner);
-            }
-        }
+  }
+  if (found) {
+    found.setStyle(STYLE_SELECTED);
+    found.bringToFront();
+    selWLayer = found;
+    const bounds = found.getBounds();
+    return { bounds, center: bounds.getCenter() };
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+async function init() {
+  if (!alive) return;
+  showLoader(t('loader_wilayas'));
+  try {
+    WLIST = await apiFetch('/wilayas/');
+    renderList(ref('wl'), WLIST.map(toWItem), it => {
+      var wi = ref('wi');
+      if (wi) wi.value = LANG==='ar' ? (it.ar||it.fr) : it.fr;
+      var wl = ref('wl');
+      if (wl) wl.classList.remove('show');
+      selectW(it.id, it.fr, it.ar);
     });
-    tileLayer.on('tileload', function () {
-        tileErrorCount = 0;
-        if (offlineBanner) { offlineBanner.classList.add('sig-hidden'); }
+  } catch (e) {
+    showToast(t('err_server'));
+    var stxt = ref('stxt');
+    if (stxt) stxt.textContent = t('status_error');
+  }
+  hideLoader();
+}
+const toWItem = w => ({ id:w.id, fr:w.nom_fr, ar:w.nom_ar, code:w.code });
+
+// ═══════════════════════════════════════════════
+//  AUTOCOMPLETE
+// ═══════════════════════════════════════════════
+function renderList(cont, items, onSel) {
+  if (!cont) return;
+  cont.innerHTML = '';
+  if (!items.length) { cont.classList.remove('show'); return; }
+  items.slice(0,60).forEach(it => {
+    const d = document.createElement('div');
+    d.className = 'ac-item';
+    const primary   = LANG==='ar' ? (it.ar||it.fr) : it.fr;
+    const secondary = LANG==='ar' ? it.fr : (it.ar||'');
+    d.innerHTML = '<span class="ac-code">' + (it.code||it.id) + '</span><span>' + primary + '</span>' + (secondary && secondary!==primary ? '<span class="ac-sub">' + secondary + '</span>' : '');
+    d.addEventListener('mousedown', e => { e.preventDefault(); onSel(it); });
+    cont.appendChild(d);
+  });
+  cont.classList.add('show');
+}
+
+function filterW(q) {
+  if (!q) return WLIST.map(toWItem);
+  const lq = q.toLowerCase();
+  return WLIST.filter(w => w.nom_fr.toLowerCase().includes(lq)||(w.nom_ar||'').includes(q)||w.code===q).map(toWItem);
+}
+
+document.getElementById('wi').addEventListener('input',  () => renderList(ref('wl'), filterW(ref('wi').value), it => { ref('wi').value=LANG==='ar'?(it.ar||it.fr):it.fr; ref('wl').classList.remove('show'); selectW(it.id,it.fr,it.ar); }));
+document.getElementById('wi').addEventListener('focus',  () => renderList(ref('wl'), filterW(ref('wi').value), it => { ref('wi').value=LANG==='ar'?(it.ar||it.fr):it.fr; ref('wl').classList.remove('show'); selectW(it.id,it.fr,it.ar); }));
+document.getElementById('wi').addEventListener('blur',   () => setTimeout(() => { var el = ref('wl'); if (el) el.classList.remove('show'); }, 200));
+
+function filterC(q) {
+  if (!q) return cFull;
+  const lq = q.toLowerCase();
+  return cFull.filter(c => c.nfr.toLowerCase().includes(lq)||c.nar.includes(q));
+}
+document.getElementById('ci').addEventListener('input',  () => renderList(ref('cl'), filterC(ref('ci').value).map(toCItem), it => { ref('ci').value=it.fr; ref('cl').classList.remove('show'); selectC(it.raw); }));
+document.getElementById('ci').addEventListener('focus',  () => { if(cFull.length) renderList(ref('cl'), filterC(ref('ci').value).map(toCItem), it => { ref('ci').value=it.fr; ref('cl').classList.remove('show'); selectC(it.raw); }); });
+document.getElementById('ci').addEventListener('blur',   () => setTimeout(() => { var el = ref('cl'); if (el) el.classList.remove('show'); }, 200));
+const toCItem = c => ({ id:c.id, fr:c.nfr, ar:c.nar, code:c.id, raw:c });
+
+// ─── TOP SEARCH BAR ───
+var ssbInput = document.getElementById('ssb-input');
+if (ssbInput) {
+  ssbInput.addEventListener('input', () => {
+    var cont = ref('ssb-results');
+    cont.classList.remove('show');
+    if (!WLIST.length) return;
+    var q = ssbInput.value.trim();
+    renderList(cont, filterW(q), it => {
+      ssbInput.value = LANG==='ar' ? (it.ar||it.fr) : it.fr;
+      cont.classList.remove('show');
+      selectW(it.id, it.fr, it.ar);
+    });
+  });
+  ssbInput.addEventListener('focus', () => {
+    if (!WLIST.length || ssbInput.value.trim()) return;
+    renderList(ref('ssb-results'), WLIST.map(toWItem), it => {
+      ssbInput.value = LANG==='ar' ? (it.ar||it.fr) : it.fr;
+      ref('ssb-results').classList.remove('show');
+      selectW(it.id, it.fr, it.ar);
+    });
+  });
+  ssbInput.addEventListener('blur', () => setTimeout(() => { var el = ref('ssb-results'); if (el) el.classList.remove('show'); }, 200));
+}
+
+// ═══════════════════════════════════════════════
+//  SELECT WILAYA
+// ═══════════════════════════════════════════════
+async function selectW(wid, nfr, nar) {
+  if (!alive) return;
+  const meta = WLIST.find(w => w.id==wid);
+  if (!meta) return;
+  selW=meta; selC=null;
+  const displayName = LANG==='ar' ? (meta.nom_ar||nfr) : nfr;
+  showLoader(I18N[LANG].loader_wilaya(displayName));
+
+  if (farmLG) farmLG.clearLayers();
+  farmMarkers = {}; allFarms = [];
+  hideFarmsSection();
+  var badge = ref('countbadge');
+  if (badge) badge.style.display='none';
+  if (selCLayer && map) { map.removeLayer(selCLayer); selCLayer=null; }
+
+  const geo = highlightWilayaLayer(nfr, nar||meta.nom_ar);
+  let centerLat, centerLng;
+  if (geo && map) {
+    map.flyToBounds(geo.bounds, { padding:[40,40], duration:.85 });
+    centerLat=geo.center.lat; centerLng=geo.center.lng;
+  } else {
+    centerLat=28; centerLng=2.5;
+  }
+
+  try {
+    const communes = await apiFetch('/communes/wilaya/' + wid);
+    cFull = communes.map(c => ({ id:c.id, nfr:c.nom_fr, nar:c.nom_ar||'' }));
+  } catch(e) { cFull=[]; }
+
+  var ci = ref('ci');
+  if (ci) {
+    ci.disabled   = false;
+    ci.placeholder= I18N[LANG].ph_commune_ready(cFull.length);
+    ci.value      = '';
+  }
+  var cl = ref('cl');
+  if (cl) cl.classList.remove('show');
+  var wi = ref('wi');
+  if (wi) wi.value = displayName;
+  var stxt = ref('stxt');
+  if (stxt) stxt.textContent = I18N[LANG].status_wilaya(displayName);
+  showToast(I18N[LANG].toast_wilaya(displayName, cFull.length));
+  updateWXBar(centerLat, centerLng, displayName);
+  hideLoader();
+}
+
+// ═══════════════════════════════════════════════
+//  SELECT COMMUNE
+// ═══════════════════════════════════════════════
+async function selectC(comm) {
+  if (!alive || !selW) return;
+  selC=comm;
+  const commName = LANG==='ar' ? (comm.nar||comm.nfr) : comm.nfr;
+  showLoader(I18N[LANG].loader_commune(commName));
+  if (farmLG) farmLG.clearLayers();
+  farmMarkers = {}; allFarms = [];
+  hideFarmsSection();
+  var badge = ref('countbadge');
+  if (badge) badge.style.display='none';
+  if (selCLayer && map) { map.removeLayer(selCLayer); selCLayer=null; }
+
+  let clat=28, clng=2.5;
+  if (map) map.flyTo([clat, clng], 11, { duration:.75 });
+
+  const wName = LANG==='ar' ? (selW.nom_ar||selW.nom_fr) : selW.nom_fr;
+
+  try {
+    const resp = await apiFetch('/sig/exploitations?commune_id=' + comm.id + '&limit=200');
+    const farms = Array.isArray(resp) ? resp : (resp.data || []);
+    allFarms = farms;
+
+    farms.forEach((f, i) => {
+      const fLat = f.latitude  ? parseFloat(f.latitude)  : clat + (Math.random()-.5)*.08;
+      const fLng = f.longitude ? parseFloat(f.longitude) : clng + (Math.random()-.5)*.08;
+      const farmName = LANG==='ar'
+        ? (f.nom_exploitation_ar||f.nom_exploitation_fr||I18N[LANG].farm_label(f.id))
+        : (f.nom_exploitation_fr||f.nom_exploitation_ar||I18N[LANG].farm_label(f.id));
+
+      const markerEl = document.createElement('div');
+      markerEl.className = 'fm';
+      markerEl.style.cssText = 'width:34px;height:34px;animation-delay:' + (i*55) + 'ms';
+      markerEl.textContent = '🌾';
+
+      const ico = L.divIcon({
+        className: '',
+        html: markerEl.outerHTML,
+        iconSize: [34,34], iconAnchor: [17,17]
+      });
+      const mk = L.marker([fLat, fLng], { icon:ico }).addTo(farmLG);
+      mk.bindTooltip(farmName, { permanent:false, direction:'top', offset:[0,-18] });
+      mk.on('click', () => {
+        setActiveFarm(f.id);
+        openFarmPopup(mk, f, fLat, fLng);
+      });
+
+      farmMarkers[f.id] = { marker:mk, farm:f, lat:fLat, lng:fLng, listItem:null };
     });
 
-    Promise.resolve()
-        .then(loadLookups)
-        .then(function(){
-            return Promise.allSettled([loadWilayas(), loadExploitationsForViewport(true)]);
-        })
-        .then(function(results){
-            if (!alive) return;
-            var mapError = results.some(function (r) { return r.status === 'rejected'; });
-            if (mapError && window.UI && typeof window.UI.showError === 'function') {
-                window.UI.showError(window.t ? window.t('map_load_error') : 'map_load_error');
-            }
-            applyFiltersAndRender();
-            setTimeout(ensureWilayaSelectLoaded, 700);
-        });
+    var ctxt = ref('ctxt');
+    if (ctxt) ctxt.textContent = I18N[LANG].count_farms(farms.length, commName);
+    var badge2 = ref('countbadge');
+    if (badge2) badge2.style.display = 'flex';
+    var stxt2 = ref('stxt');
+    if (stxt2) stxt2.textContent = I18N[LANG].status_commune(wName, commName, farms.length);
+    showToast(farms.length
+      ? I18N[LANG].toast_farms_yes(farms.length, commName)
+      : I18N[LANG].toast_farms_no(commName));
 
-    map.on('moveend', function () {
-        scheduleViewportReload(false);
+    showFarmsSection(farms);
+
+  } catch(e) {
+    showToast(t('err_farms'));
+  }
+
+  updateWXBar(clat, clng, commName);
+  hideLoader();
+}
+
+// ═══════════════════════════════════════════════
+//  FARMS LIST SECTION
+// ═══════════════════════════════════════════════
+function showFarmsSection(farms) {
+  var section = ref('farms-section');
+  if (!section) return;
+  section.classList.add('visible');
+  var fc = ref('fs-count');
+  if (fc) fc.textContent = farms.length;
+  var fss = ref('fs-search');
+  if (fss) fss.value = '';
+  renderFarmList(farms);
+}
+
+function hideFarmsSection() {
+  var section = ref('farms-section');
+  if (!section) return;
+  section.classList.remove('visible');
+  var fl = ref('fs-list');
+  if (fl) fl.innerHTML = '<div class="fs-empty" data-i18n="fs_empty">' + t('fs_empty') + '</div>';
+  var fc = ref('fs-count');
+  if (fc) fc.textContent = '0';
+  var fss = ref('fs-search');
+  if (fss) fss.value = '';
+  activeFarmId = null;
+}
+
+function renderFarmList(farms) {
+  var fl = ref('fs-list');
+  if (!fl) return;
+  if (!farms.length) {
+    fl.innerHTML = '<div class="fs-empty">' + t('fs_no_results') + '</div>';
+    return;
+  }
+  fl.innerHTML = '';
+  farms.forEach(f => {
+    const name = LANG==='ar'
+      ? (f.nom_exploitation_ar||f.nom_exploitation_fr||I18N[LANG].farm_label(f.id))
+      : (f.nom_exploitation_fr||f.nom_exploitation_ar||I18N[LANG].farm_label(f.id));
+    const surf = f.superficie_batie
+      ? parseFloat(f.superficie_batie).toFixed(1)
+      : null;
+    const meta = I18N[LANG].fs_item_meta(f.id, surf);
+
+    const item = document.createElement('div');
+    item.className = 'farm-item' + (activeFarmId===f.id ? ' active-farm' : '');
+    item.dataset.fid = f.id;
+    item.innerHTML = '<div class="farm-ic">🌾</div><div class="farm-info"><div class="farm-name" title="' + name + '">' + name + '</div><div class="farm-meta">' + meta + '</div></div><span class="farm-nav">◀</span>';
+    item.addEventListener('click', () => flyToFarm(f.id));
+    fl.appendChild(item);
+
+    if (farmMarkers[f.id]) farmMarkers[f.id].listItem = item;
+  });
+}
+
+function flyToFarm(farmId) {
+  const entry = farmMarkers[farmId];
+  if (!entry || !map) return;
+  setActiveFarm(farmId);
+  map.flyTo([entry.lat, entry.lng], 15, { duration:.7 });
+  setTimeout(() => {
+    openFarmPopup(entry.marker, entry.farm, entry.lat, entry.lng);
+  }, 750);
+}
+
+function setActiveFarm(farmId) {
+  if (activeFarmId && farmMarkers[activeFarmId]) {
+    const prev = farmMarkers[activeFarmId];
+    if (prev.listItem) prev.listItem.classList.remove('active-farm');
+  }
+  activeFarmId = farmId;
+  const curr = farmMarkers[farmId];
+  if (curr && curr.listItem) {
+    curr.listItem.classList.add('active-farm');
+    curr.listItem.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+}
+
+// بحث في قائمة المستثمرات
+var fsSearch = document.getElementById('fs-search');
+if (fsSearch) {
+  fsSearch.addEventListener('input', () => {
+    const q = fsSearch.value.trim().toLowerCase();
+    if (!q) { renderFarmList(allFarms); return; }
+    const filtered = allFarms.filter(f => {
+      const nameAr = (f.nom_exploitation_ar||'').toLowerCase();
+      const nameFr = (f.nom_exploitation_fr||'').toLowerCase();
+      return nameAr.includes(q) || nameFr.includes(q) || String(f.id).includes(q);
     });
+    renderFarmList(filtered);
+  });
+}
 
-    window.filterSIGMap = function(){
-        var wilayaId = normalizeId(document.getElementById('sig-wilaya').value);
-        selectedWilayaId = wilayaId;
-        selectedCommuneId = null;
-        selectedExploitationId = null;
+// ═══════════════════════════════════════════════
+//  FARM POPUP
+// ═══════════════════════════════════════════════
+function buildPopupHTML(f, wx) {
+  const lng   = I18N[LANG];
+  const name  = LANG==='ar'
+    ? (f.nom_exploitation_ar||f.nom_exploitation_fr||lng.farm_label(f.id))
+    : (f.nom_exploitation_fr||f.nom_exploitation_ar||lng.farm_label(f.id));
+  const subtitle = LANG==='ar'
+    ? ((f.wilaya_ar||'') + ' / ' + (f.commune_ar||f.commune_fr||''))
+    : ((f.wilaya_fr||f.wilaya_ar||'') + ' / ' + (f.commune_fr||f.commune_ar||''));
+  const supB  = f.superficie_batie     ? parseFloat(f.superficie_batie).toFixed(1) + ' ' + lng.dr_ha     : lng.dr_nodata;
+  const supNB = f.superficie_non_batie ? parseFloat(f.superficie_non_batie).toFixed(1) + ' ' + lng.dr_ha : lng.dr_nodata;
+  const wxHTML = wx
+    ? '<div class="wx-g"><div class="wx-i"><span class="wi">' + wx.icon + '</span><span class="wv">' + wx.temperature + '°C</span><span class="wl">' + lng.dr_heat + '</span></div><div class="wx-i"><span class="wi">💧</span><span class="wv">' + wx.humidity + '%</span><span class="wl">' + lng.dr_humidity + '</span></div><div class="wx-i"><span class="wi">🌬️</span><span class="wv">' + wx.wind_speed + ' ' + lng.dr_km_h + '</span><span class="wl">' + lng.dr_wind + '</span></div></div><div style="text-align:center;margin-top:.35rem;font-size:.65rem;color:#bbb">' + lng.popup_wx_source(wx.apparent_temperature) + '</div>'
+    : '<div class="wx-ld">' + lng.popup_wx_loading + '</div>';
 
-        resetWilayaStyle();
+  return '<div class="pop"><div class="pop-hd"><div class="pop-ic">🌿</div><div><h3>' + name + '</h3><span>' + subtitle + '</span></div></div><div class="pop-bd"><div class="pr"><span class="ic">⚖️</span><span class="lb">' + lng.dr_legal + ':</span><span class="vl">' + (f.statut_juridique||lng.dr_nodata) + '</span></div><div class="pr"><span class="ic">🌿</span><span class="lb">' + lng.dr_activity + ':</span><span class="vl">' + (f.activite||lng.dr_nodata) + '</span></div><div class="pr"><span class="ic">📐</span><span class="lb">' + lng.dr_built + ':</span><span class="vl">' + supB + '</span></div><div class="pr"><span class="ic">🏜️</span><span class="lb">' + lng.dr_unbuilt + ':</span><span class="vl">' + supNB + '</span></div><div class="pr"><span class="ic">👤</span><span class="lb">' + lng.dr_exploitant + ':</span><span class="vl">' + (f.exploitant_prenom||'') + ' ' + (f.exploitant_nom||'') + '</span></div></div><div class="wx-sec"><div class="wx-t">' + lng.dr_weather + '</div>' + wxHTML + '</div><div class="pop-ft"><button class="pbtn pri" onclick="document.querySelector(\'.leaflet-popup-close-button\')?.click()">' + lng.popup_close + '</button><button class="pbtn sec" onclick="openDetails(' + f.id + ')">' + lng.popup_details + '</button></div></div>';
+}
 
-        if (wilayaId && wilayasLayer) {
-            wilayasLayer.eachLayer(function (layer) {
-                var feat = layer.feature || {};
-                var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
-                if (id === wilayaId) {
-                    fitLayerBounds(layer, 9);
-                    var bounds = layer.getBounds && layer.getBounds();
-                    if (bounds && bounds.isValid && bounds.isValid()) {
-                        var c = bounds.getCenter();
-                        var sel = document.getElementById('sig-wilaya');
-                        var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-                        updateWeatherBar(c.lat, c.lng, label.replace(/^\d+\s*-\s*/, ''));
-                    }
-                }
-            });
-        } else {
-            var bar = document.getElementById('sig-weather-bar');
-            if (bar) bar.classList.add('sig-hidden');
-        }
+async function openFarmPopup(mk, f, lat, lng) {
+  mk.bindPopup(L.popup({ maxWidth:360, closeButton:true }).setContent(buildPopupHTML(f, null))).openPopup();
+  try {
+    const wx = await apiFetch('/climat/actuel?lat=' + lat + '&lon=' + lng);
+    if (mk.getPopup()) mk.getPopup().setContent(buildPopupHTML(f, wx));
+  } catch(e) {}
+}
 
-        loadCommunesForWilaya(wilayaId)
-            .then(function () {
-                resetCommuneStyle();
-                scheduleViewportReload(true);
-            })
-            .catch(function (e) { console.warn('loadCommunesForWilaya', e); });
-    };
-
-    window.filterSIGMapByCommune = function () {
-        selectedCommuneId = normalizeId(document.getElementById('sig-commune').value);
-        selectedExploitationId = null;
-        resetCommuneStyle();
-
-        if (selectedCommuneId && communesLayer) {
-            communesLayer.eachLayer(function (layer) {
-                var feat = layer.feature || {};
-                var id = normalizeId(feat.id || (feat.properties && feat.properties.id));
-                if (id === selectedCommuneId) {
-                    fitLayerBounds(layer, 12);
-                    var bounds = layer.getBounds && layer.getBounds();
-                    if (bounds && bounds.isValid && bounds.isValid()) {
-                        var c = bounds.getCenter();
-                        var sel = document.getElementById('sig-commune');
-                        var label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-                        updateWeatherBar(c.lat, c.lng, label);
-                    }
-                }
-            });
-        }
-
-        scheduleViewportReload(true);
-    };
-
-    window.selectSIGExploitation = function (exploitationId) {
-        selectedExploitationId = normalizeId(exploitationId);
-        applyFiltersAndRender();
-        applyMarkerHighlight();
-
-        var marker = exploitationMarkersById[selectedExploitationId];
-        if (marker) {
-            if (exploitationsLayer && typeof exploitationsLayer.zoomToShowLayer === 'function') {
-                exploitationsLayer.zoomToShowLayer(marker, function () {
-                    map.panTo(marker.getLatLng(), { animate: true });
-                    marker.openPopup();
-                });
-            } else {
-                map.panTo(marker.getLatLng(), { animate: true });
-                marker.openPopup();
-            }
-        }
-    };
-
-    window.resetSIGFilters = function () {
-        selectedWilayaId = null;
-        selectedCommuneId = null;
-        selectedExploitationId = null;
-
-        var wilayaSel = document.getElementById('sig-wilaya');
-        if (wilayaSel) wilayaSel.value = '';
-        var bar = document.getElementById('sig-weather-bar');
-        if (bar) bar.classList.add('sig-hidden');
-
-        loadCommunesForWilaya(null)
-            .then(function () {
-                resetWilayaStyle();
-                resetCommuneStyle();
-                scheduleViewportReload(true);
-                if (map && allFeatures.length && exploitationsLayer && exploitationsLayer.getBounds) {
-                    fitLayerBounds(exploitationsLayer, 10);
-                }
-            });
-    };
-
-    // Fix map size after render (container may not be sized yet)
-    invalidateTimer = setTimeout(function(){ if (map) map.invalidateSize(); }, 400);
+// ═══════════════════════════════════════════════
+//  DETAILS DRAWER
+// ═══════════════════════════════════════════════
+async function openDetails(exploitationId) {
+  var closeBtn = document.querySelector('.leaflet-popup-close-button');
+  if (closeBtn) closeBtn.click();
+  var dt = ref('drawer-title');
+  if (dt) dt.textContent = t('dr_loading_title');
+  var db = ref('drawer-body');
+  if (db) db.innerHTML = '<div class="wx-ld">' + t('dr_loading_data') + '</div>';
+  var dw = ref('drawer');
+  if (dw) dw.classList.add('open');
+  try {
+    const recs = await apiFetch('/sig/recensements?exploitation_id=' + exploitationId);
+    if (!recs.length) {
+      if (dt) dt.textContent = t('dr_no_census');
+      if (db) db.innerHTML = '<p style="text-align:center;color:#aaa;padding:2rem">' + t('dr_no_census_msg') + '</p>';
+      return;
     }
+    const details = await apiFetch('/sig/recensements/' + recs[0].id + '/details');
+    if (dt) dt.textContent = (details.recensement.exploitation || '') + ' – ' + (details.recensement.campagne || '');
+    if (db) db.innerHTML = renderDrawer(details);
+  } catch(e) {
+    if (db) db.innerHTML = '<p style="color:red;text-align:center">' + t('dr_err_load') + '</p>';
+  }
+}
 
-    window.PageMount = function(){
-        alive = true;
-        initMap();
-        applyRoleUX();
-    };
+function renderDrawer(d) {
+  const lng = I18N[LANG];
+  const r   = d.recensement;
+  let html  = '';
+  html += section(lng.dr_info, '<div class="dr-grid">' + card(lng.dr_campagne, r.campagne) + card(lng.dr_date, r.date_recensement) + card(lng.dr_status, r.status) + card(lng.dr_year, r.annee) + '</div>');
+  if (d.superficies?.length) html += section(lng.dr_surf, '<div class="dr-grid">' + d.superficies.map(s => card(s.type, lng.dr_dry + ': ' + s.surface_sec + ' | ' + lng.dr_irrigated + ': ' + s.surface_irrigue)).join('') + '</div>');
+  if (d.cultures?.length)    html += section(lng.dr_cult, '<div class="dr-grid">' + d.cultures.map(c => card(c.type, lng.dr_dry + ': ' + c.surface_sec + ' | ' + lng.dr_irrigated + ': ' + c.surface_irrigue)).join('') + '</div>');
+  if (d.arbres?.length)      html += section(lng.dr_trees, '<div class="dr-grid">' + d.arbres.map(a => card(a.type, a.nombre + ' ' + lng.dr_tree_unit)).join('') + '</div>');
+  if (d.cheptel?.length)     html += section(lng.dr_cheptel, '<div class="dr-grid">' + d.cheptel.map(c => card(c.animal, c.nombre_total + ' (' + lng.dr_female + ': ' + c.nb_femelle + ')')).join('') + '</div>');
+  if (d.bovins?.length)      html += section(lng.dr_bovins, '<div class="dr-grid">' + d.bovins.map(b => card(b.categorie, b.nombre)).join('') + '</div>');
+  if (d.aviculture?.length)  html += section(lng.dr_poultry, '<div class="dr-grid">' + d.aviculture.map(a => card(a.type, 'Ponte: ' + a.nb_ponte + ' | Chair: ' + a.nb_chaire)).join('') + '</div>');
+  if (d.apiculture?.length)  html += section(lng.dr_bees, '<div class="dr-grid">' + d.apiculture.map(a => card(a.ruche, a.nb_ruches_total + ' (Pleines: ' + a.nb_ruches_pleine + ')')).join('') + '</div>');
+  if (d.irrigation?.length)  html += section(lng.dr_irrigation, '<div class="dr-grid">' + d.irrigation.map(i => card(i.mode, i.surface + ' ' + lng.dr_ha)).join('') + '</div>');
+  if (d.batiments?.length)   html += section(lng.dr_buildings, '<div class="dr-grid">' + d.batiments.map(b => card(b.type, b.nombre + ' × ' + b.surface + ' ' + lng.dr_m2)).join('') + '</div>');
+  if (d.materiels?.length)   html += section(lng.dr_equipment, '<div class="dr-grid">' + d.materiels.map(m => card(m.type, m.nombre)).join('') + '</div>');
+  if (d.menage_agricole) {
+    const mg = d.menage_agricole;
+    html += section(lng.dr_household, '<div class="dr-grid">' + card(lng.dr_persons, mg.nb_personnes) + card(lng.dr_adults, mg.nb_adultes) + card(lng.dr_children, mg.nb_enfants) + '</div>');
+  }
+  if (d.intrants) {
+    const inp = d.intrants;
+    const tags = [
+      inp.semences_selectionnees && lng.tag_selected_seeds,
+      inp.semences_certifiees    && lng.tag_cert_seeds,
+      inp.bio                    && lng.tag_bio,
+      inp.engrais_azotes         && lng.tag_nitrogen,
+      inp.engrais_phosphates     && lng.tag_phosphate,
+      inp.fumier_organique       && lng.tag_organic,
+      inp.produits_phytosanitaires && lng.tag_pesticides,
+    ].filter(Boolean);
+    if (tags.length) html += section(lng.dr_inputs, tags.map(tg => '<span class="tag">' + tg + '</span>').join(''));
+  }
+  return html;
+}
 
-    window.PageUnmount = function(){
-        alive = false;
-        disposeMap();
-    };
+function section(title, content) { return '<div class="dr-section"><h4>' + title + '</h4>' + content + '</div>'; }
+function card(key, val) { return '<div class="dr-card"><div class="dk">' + key + '</div><div class="dv">' + (val ?? t('dr_nodata')) + '</div></div>'; }
+
+var drawerClose = document.getElementById('drawer-close');
+if (drawerClose) drawerClose.addEventListener('click', () => { var dw = ref('drawer'); if (dw) dw.classList.remove('open'); });
+
+// ═══════════════════════════════════════════════
+//  WEATHER BAR
+// ═══════════════════════════════════════════════
+async function updateWXBar(lat, lng, loc) {
+  var bar = ref('wxbar');
+  if (!bar) return;
+  bar.classList.remove('hidden');
+  var bl = ref('wbloc');
+  if (bl) bl.textContent = loc;
+  var bd = ref('wbd');
+  if (bd) bd.innerHTML = '<span class="wbld">' + t('wx_loading') + '</span>';
+  try {
+    const wx = await apiFetch('/climat/actuel?lat=' + lat + '&lon=' + lng);
+    var bi = ref('wbi');
+    if (bi) bi.textContent = wx.icon;
+    if (bd) bd.innerHTML = '<span class="wbc t">' + wx.temperature + '°C</span><span class="wbc">💧 ' + wx.humidity + '%</span><span class="wbc">🌬️ ' + wx.wind_speed + ' ' + t('dr_km_h') + '</span><span class="wbc">' + wx.description + '</span>';
+  } catch(e) {
+    if (bd) bd.innerHTML = '<span style="color:#f99;font-size:.7rem">' + t('wx_unavailable') + '</span>';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  LANGUAGE TOGGLE
+// ═══════════════════════════════════════════════
+var langBtn = document.getElementById('sig-lang-btn');
+if (langBtn) {
+  langBtn.addEventListener('click', () => {
+    LANG = LANG==='ar' ? 'fr' : 'ar';
+    applyLang();
+    if (selC && !ref('ci')?.disabled && cFull.length) {
+      var ci = ref('ci');
+      if (ci) ci.placeholder = I18N[LANG].ph_commune_ready(cFull.length);
+    }
+    if (allFarms.length) {
+      renderFarmList(allFarms);
+    }
+    showToast(LANG==='ar' ? '🌐 تم التبديل إلى العربية' : '🌐 Langue changée en Français');
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  PANEL TOGGLE
+// ═══════════════════════════════════════════════
+var fab = document.getElementById('sig-fab');
+if (fab) {
+  fab.addEventListener('click', () => {
+    var p = ref('sig-panel');
+    if (p) {
+      var o = p.classList.toggle('open');
+      fab.classList.toggle('active', o);
+    }
+  });
+}
+var pcBtn = document.getElementById('pc-btn');
+if (pcBtn) {
+  pcBtn.addEventListener('click', () => {
+    var p = ref('sig-panel');
+    if (p) p.classList.remove('open');
+    if (fab) fab.classList.remove('active');
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════
+function resetMap() {
+  if (selWLayer) {
+    try { selWLayer.setStyle(STYLE_DEFAULT); } catch(_) { if (map) map.removeLayer(selWLayer); }
+    selWLayer=null;
+  }
+  if (selCLayer && map) { map.removeLayer(selCLayer); selCLayer=null; }
+  if (farmLG) farmLG.clearLayers();
+  farmMarkers={}; allFarms=[]; activeFarmId=null;
+  selW=null; selC=null;
+  var wi = ref('wi');
+  if (wi) wi.value='';
+  var ci = ref('ci');
+  if (ci) { ci.value=''; ci.disabled=true; ci.placeholder=t('ph_commune_init'); }
+  cFull=[];
+  var badge = ref('countbadge');
+  if (badge) badge.style.display='none';
+  var bar = ref('wxbar');
+  if (bar) bar.classList.add('hidden');
+  var dw = ref('drawer');
+  if (dw) dw.classList.remove('open');
+  var stxt = ref('stxt');
+  if (stxt) stxt.textContent=t('status_default');
+  hideFarmsSection();
+  if (map) map.flyTo([28,2.5], 5, { duration:.85 });
+  showToast(t('toast_reset'));
+}
+
+var resetBtn = document.getElementById('reset-btn');
+if (resetBtn) resetBtn.addEventListener('click', resetMap);
+
+// ═══════════════════════════════════════════════
+//  LIFECYCLE
+// ═══════════════════════════════════════════════
+function disposeMap() {
+  alive = false;
+  if (map) {
+    map.remove();
+    map = null;
+  }
+  farmLG = null;
+  farmMarkers = {};
+  allFarms = [];
+  WILAYAS_LAYER = null;
+  wilayaLayersMap = {};
+  selWLayer = null;
+  selCLayer = null;
+  _R = {};
+}
+
+function initMap() {
+  if (!alive) return;
+  disposeMap();
+  alive = true;
+
+  if (typeof L === 'undefined') return;
+
+  map = L.map('sig-map', { zoomControl: true, attributionControl: false })
+         .setView([28, 2.5], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+  farmLG = L.layerGroup().addTo(map);
+
+  loadWilayasGeoJSON();
+
+  setTimeout(() => {
+    hideLoader();
+    init();
+  }, 500);
+}
+
+window.PageMount = function(){
+  alive = true;
+  initMap();
+};
+
+window.PageUnmount = function(){
+  disposeMap();
+};
+
+applyLang();
 })();
 </script>

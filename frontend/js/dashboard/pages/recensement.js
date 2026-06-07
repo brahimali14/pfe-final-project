@@ -10,23 +10,9 @@ const RecensementPage = (() => {
      * Helper to safely update KPI element text content and dynamic labels
      */
     const updateKpi = (elementId, item, lang) => {
-        const valueElement = document.getElementById(elementId);
-        if (valueElement) {
-            const value = lang === 'ar' ? item.value_ar : item.value_fr;
-            valueElement.textContent = value !== null && value !== undefined ? value : '';
-            
-            const card = valueElement.closest('.stat-card');
-            if (card) {
-                card.style.borderLeft = 'none';
-
-                // BUG-06: Sync labels from API response
-                const labelEl = card.querySelector('.stat-label');
-                if (labelEl && item.label_fr) {
-                    labelEl.setAttribute('data-fr', item.label_fr);
-                    labelEl.setAttribute('data-ar', item.label_ar || item.label_fr);
-                    labelEl.textContent = lang === 'ar' ? (item.label_ar || item.label_fr) : item.label_fr;
-                }
-            }
+        const el = document.getElementById(elementId);
+        if (el) {
+            el.textContent = (lang === 'ar' ? item.value_ar : item.value_fr) ?? '';
         }
     };
 
@@ -145,19 +131,19 @@ const RecensementPage = (() => {
             </div>
             <div class="g9-stats-grid">
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-recensement-1">—</div><div class="g9-kpi-icon"><i class="fas fa-clipboard-list"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-recensement-1">—</div>
                     <div class="g9-kpi-label" data-fr="Total Recensements" data-ar="إجمالي الإحصاءات">${lang === 'ar' ? 'إجمالي الإحصاءات' : 'Total Recensements'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-recensement-2">—</div><div class="g9-kpi-icon"><i class="fas fa-shield-halved"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-recensement-2">—</div>
                     <div class="g9-kpi-label" data-fr="% Validées" data-ar="% مصادق عليها">${lang === 'ar' ? '% مصادق عليها' : '% Validées'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-recensement-3">—</div><div class="g9-kpi-icon"><i class="fas fa-flag"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-recensement-3">—</div>
                     <div class="g9-kpi-label" data-fr="% En attente contrôle" data-ar="% قيد المراقبة">${lang === 'ar' ? '% قيد المراقبة' : '% En attente contrôle'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-recensement-4">—</div><div class="g9-kpi-icon"><i class="fas fa-triangle-exclamation"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-recensement-4">—</div>
                     <div class="g9-kpi-label" data-fr="% Rejetées" data-ar="% مرفوضة">${lang === 'ar' ? '% مرفوضة' : '% Rejetées'}</div>
                 </div>
             </div>

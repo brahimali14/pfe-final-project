@@ -40,10 +40,8 @@
         </div>
         <form id="ref-crud-form" onsubmit="submitRefCrud(event)">
             <input type="hidden" id="ref-item-id">
-            <div class="form-field">
-                <label data-i18n="json_payload">JSON payload</label>
-                <textarea id="ref-json" class="app-input" style="min-height:260px;font-family:Consolas,monospace" required></textarea>
-            </div>
+            <div id="ref-form-fields"></div>
+            <div id="ref-form-errors" class="ref-form-errors" style="display:none;margin-bottom:12px;padding:10px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#b91c1c;font-size:13px;"></div>
             <div class="form-actions">
                 <button type="button" class="app-btn app-btn-muted" onclick="closeRefCrudModal()" data-i18n="cancel">إلغاء</button>
                 <button type="submit" class="app-btn app-btn-primary" data-i18n="save">حفظ</button>
@@ -63,6 +61,7 @@
         filtered: [],
         idField: 'id',
         mode: 'create',
+        _currentSchema: null,
         deleteBusy: false,
         page: 1,
         limit: 50,
@@ -255,6 +254,61 @@
         });
     }
 
+    /* ── Schema inference helpers ── */
+
+    function guessRelationEndpoint(fieldName) {
+        var base = fieldName.replace(/_id$/, '');
+        var modules = window.ReferenceModules || [];
+        for (var i = 0; i < modules.length; i++) {
+            var mod = modules[i];
+            if (fieldName === mod.key.replace(/s$/, '') + '_id') return mod.endpoint;
+            if (fieldName === mod.key.replace(/es$/, '') + '_id') return mod.endpoint;
+        }
+        return null;
+    }
+
+    function sortFields(fields) {
+        var order = { nom_fr: 0, nom_ar: 1, code: 2 };
+        return fields.sort(function (a, b) {
+            var oa = order[a.name] != null ? order[a.name] : 99;
+            var ob = order[b.name] != null ? order[b.name] : 99;
+            return oa - ob;
+        });
+    }
+
+    function inferSchemaFromRow(row) {
+        var clean = sanitizePayload(row);
+        var fields = Object.keys(clean).map(function (key) {
+            var value = clean[key];
+            var type = 'text';
+            if (typeof value === 'boolean') type = 'checkbox';
+            else if (typeof value === 'number') type = 'number';
+
+            var fkEndpoint = guessRelationEndpoint(key);
+            if (fkEndpoint) {
+                return {
+                    name: key,
+                    type: 'select',
+                    label: toColumnLabel(key),
+                    required: true,
+                    optionsEndpoint: fkEndpoint,
+                    optionValue: 'id',
+                    optionLabel: 'nom_fr'
+                };
+            }
+
+            return {
+                name: key,
+                type: type,
+                label: toColumnLabel(key),
+                required: (key === 'nom_fr' || key === 'code')
+            };
+        });
+        return { fields: sortFields(fields) };
+    }
+
+    /* ── Modal CRUD operations ── */
+
     function buildCreateTemplate() {
         var row = state.rows[0] || {};
         var template = sanitizePayload(row);
@@ -267,45 +321,80 @@
         return template;
     }
 
-    window.openCreateRefItem = function () {
+    window.openCreateRefItem = async function () {
+        if (!window.CrudForm) return;
         state.mode = 'create';
         document.getElementById('ref-item-id').value = '';
         document.getElementById('ref-modal-title').textContent = (window.t ? window.t('add') : 'Ajouter') + ' - ' + getModuleLabel();
-        document.getElementById('ref-json').value = JSON.stringify(buildCreateTemplate(), null, 2);
+
+        var template = buildCreateTemplate();
+        state._currentSchema = inferSchemaFromRow(template);
+
+        var container = document.getElementById('ref-form-fields');
+        container.innerHTML = '';
+        await CrudForm.renderForm(container, state._currentSchema, template);
+
+        var err = document.getElementById('ref-form-errors');
+        if (err) err.style.display = 'none';
+
         document.getElementById('ref-crud-modal').style.display = 'block';
     };
 
-    window.openEditRefItem = function (filteredIndex) {
+    window.openEditRefItem = async function (filteredIndex) {
+        if (!window.CrudForm) return;
         var row = state.filtered[filteredIndex];
         if (!row) return;
         var payload = sanitizePayload(row);
+
         state.mode = 'edit';
         document.getElementById('ref-item-id').value = row[state.idField];
         document.getElementById('ref-modal-title').textContent = (window.t ? window.t('edit') : 'Modifier') + ' - ' + getModuleLabel();
-        document.getElementById('ref-json').value = JSON.stringify(payload, null, 2);
+
+        state._currentSchema = inferSchemaFromRow(payload);
+
+        var container = document.getElementById('ref-form-fields');
+        container.innerHTML = '';
+        await CrudForm.renderForm(container, state._currentSchema, payload);
+
+        var err = document.getElementById('ref-form-errors');
+        if (err) err.style.display = 'none';
+
         document.getElementById('ref-crud-modal').style.display = 'block';
     };
 
     window.closeRefCrudModal = function () {
         document.getElementById('ref-crud-modal').style.display = 'none';
+        state._currentSchema = null;
     };
 
     window.submitRefCrud = async function (event) {
         event.preventDefault();
-        var raw = document.getElementById('ref-json').value;
-        var id = document.getElementById('ref-item-id').value;
-        var payload;
 
-        try {
-            payload = JSON.parse(raw);
-        } catch {
-            if (window.UI && typeof window.UI.showError === 'function') {
-                window.UI.showError(window.t ? window.t('invalid_json') : 'invalid_json');
-            }
+        var schema = state._currentSchema;
+        if (!schema) return;
+
+        var payload = CrudForm.collectValues(schema);
+        var errors = CrudForm.validate(schema, payload, state.mode);
+
+        var errorsContainer = document.getElementById('ref-form-errors');
+        if (errors.length > 0) {
+            errorsContainer.innerHTML = errors.map(function (e) {
+                return '<div style="padding:4px 0;">' + String(e).replace(/</g, '&lt;') + '</div>';
+            }).join('');
+            errorsContainer.style.display = 'block';
             return;
         }
+        errorsContainer.style.display = 'none';
 
-        payload = sanitizePayload(payload);
+        // Convert FK select values from string to number for the API
+        (schema.fields || []).forEach(function (f) {
+            if (f.type === 'select' && payload[f.name] != null && payload[f.name] !== '') {
+                var num = Number(payload[f.name]);
+                if (!isNaN(num)) payload[f.name] = num;
+            }
+        });
+
+        var id = document.getElementById('ref-item-id').value;
 
         try {
             if (state.mode === 'create') {

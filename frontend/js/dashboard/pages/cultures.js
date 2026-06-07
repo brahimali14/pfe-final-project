@@ -11,23 +11,9 @@ const CulturesPage = (() => {
 
     // Helper to safely update KPI element text content
     const updateKpi = (elementId, item, lang) => {
-        const valueElement = document.getElementById(elementId);
-        if (valueElement) {
-            const value = lang === 'ar' ? item.value_ar : item.value_fr;
-            valueElement.textContent = value !== null && value !== undefined ? value : '';
-            
-            const card = valueElement.closest('.stat-card');
-            if (card) {
-                card.style.borderLeft = 'none';
-
-                // BUG-06: Sync labels from API response
-                const labelEl = card.querySelector('.stat-label');
-                if (labelEl && item.label_fr) {
-                    labelEl.setAttribute('data-fr', item.label_fr);
-                    labelEl.setAttribute('data-ar', item.label_ar || item.label_fr);
-                    labelEl.textContent = lang === 'ar' ? (item.label_ar || item.label_fr) : item.label_fr;
-                }
-            }
+        const el = document.getElementById(elementId);
+        if (el) {
+            el.textContent = (lang === 'ar' ? item.value_ar : item.value_fr) ?? '';
         }
     };
 
@@ -254,23 +240,23 @@ const CulturesPage = (() => {
             </div>
             <div class="g9-stats-grid">
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-cultures-1">—</div><div class="g9-kpi-icon"><i class="fas fa-seedling"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-cultures-1">—</div>
                     <div class="g9-kpi-label" data-fr="Surface Céréales (Ha)" data-ar="مساحة الحبوب (هكتار)">${lang === 'ar' ? 'مساحة الحبوب (هكتار)' : 'Surface Céréales (Ha)'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-cultures-2">—</div><div class="g9-kpi-icon"><i class="fas fa-leaf"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-cultures-2">—</div>
                     <div class="g9-kpi-label" data-fr="Surface Blé dur (Ha)" data-ar="مساحة القمح الصلب (هكتار)">${lang === 'ar' ? 'مساحة القمح الصلب (هكتار)' : 'Surface Blé dur (Ha)'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-cultures-3">—</div><div class="g9-kpi-icon"><i class="fas fa-shield-halved"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-cultures-3">—</div>
                     <div class="g9-kpi-label" data-fr="% Semences Certifiées" data-ar="% بذور معتمدة">${lang === 'ar' ? '% بذور معتمدة' : '% Semences Certifiées'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-cultures-4">—</div><div class="g9-kpi-icon"><i class="fas fa-mountain"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-cultures-4">—</div>
                     <div class="g9-kpi-label" data-fr="Total Arbres Fruitiers" data-ar="إجمالي الأشجار المثمرة">${lang === 'ar' ? 'إجمالي الأشجار المثمرة' : 'Total Arbres Fruitiers'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-cultures-5">—</div><div class="g9-kpi-icon"><i class="fas fa-seedling"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-cultures-5">—</div>
                     <div class="g9-kpi-label" data-fr="Surface Maraîchage (Ha)" data-ar="مساحة الخضروات (هكتار)">${lang === 'ar' ? 'مساحة الخضروات (هكتار)' : 'Surface Maraîchage (Ha)'}</div>
                 </div>
             </div>

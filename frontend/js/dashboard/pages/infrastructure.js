@@ -10,23 +10,9 @@ const InfrastructurePage = (() => {
      * Helper to safely update KPI element text content and dynamic labels
      */
     const updateKpi = (elementId, item, lang) => {
-        const valueElement = document.getElementById(elementId);
-        if (valueElement) {
-            const value = lang === 'ar' ? item.value_ar : item.value_fr;
-            valueElement.textContent = value !== null && value !== undefined ? value : '';
-            
-            const card = valueElement.closest('.stat-card');
-            if (card) {
-                card.style.borderLeft = 'none';
-
-                // BUG-06: Sync labels from API response
-                const labelEl = card.querySelector('.stat-label');
-                if (labelEl && item.label_fr) {
-                    labelEl.setAttribute('data-fr', item.label_fr);
-                    labelEl.setAttribute('data-ar', item.label_ar || item.label_fr);
-                    labelEl.textContent = lang === 'ar' ? (item.label_ar || item.label_fr) : item.label_fr;
-                }
-            }
+        const el = document.getElementById(elementId);
+        if (el) {
+            el.textContent = (lang === 'ar' ? item.value_ar : item.value_fr) ?? '';
         }
     };
 
@@ -196,23 +182,23 @@ const InfrastructurePage = (() => {
             </div>
             <div class="g9-stats-grid">
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-infra-1">—</div><div class="g9-kpi-icon"><i class="fas fa-sun"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-infra-1">—</div>
                     <div class="g9-kpi-label" data-fr="% Électricité" data-ar="% كهرباء">${lang === 'ar' ? '% كهرباء' : '% Électricité'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-infra-2">—</div><div class="g9-kpi-icon"><i class="fas fa-tractor"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-infra-2">—</div>
                     <div class="g9-kpi-label" data-fr="% Tracteurs" data-ar="% جرارات">${lang === 'ar' ? '% جرارات' : '% Tracteurs'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-infra-3">—</div><div class="g9-kpi-icon"><i class="fas fa-briefcase"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-infra-3">—</div>
                     <div class="g9-kpi-label" data-fr="Total Matériels" data-ar="إجمالي العتاد">${lang === 'ar' ? 'إجمالي العتاد' : 'Total Matériels'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-infra-4">—</div><div class="g9-kpi-icon"><i class="fas fa-warehouse"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-infra-4">—</div>
                     <div class="g9-kpi-label" data-fr="Bâtiments (m²)" data-ar="مساحة المباني (م²)">${lang === 'ar' ? 'مساحة المباني (م²)' : 'Bâtiments (m²)'}</div>
                 </div>
                 <div class="g9-kpi-card">
-                    <div class="g9-kpi-header"><div class="g9-kpi-value" id="kpi-infra-5">—</div><div class="g9-kpi-icon"><i class="fas fa-globe"></i></div></div>
+                    <div class="g9-kpi-value" id="kpi-infra-5">—</div>
                     <div class="g9-kpi-label" data-fr="% Accès Internet" data-ar="% وصول للإنترنت">${lang === 'ar' ? '% وصول للإنترنت' : '% Accès Internet'}</div>
                 </div>
             </div>
